@@ -5,6 +5,7 @@ A 3D sailing game for phones. Plain JavaScript and Three.js (vendored in `vendor
 Run it: `python3 -m http.server 8941` in this folder, then open http://localhost:8941
 
 - **Controls** (from the original Godot prototype): one thumb. Sideways is the tiller, up and down is the sail's rope, which stays where you leave it. No sailing within about 38° of the wind. Arrow keys and space work on a computer.
+- **Trim gauge**: the mast, boom and rails glow red in good trim and blue when slow, so the slider can fade away when the rope is still.
 - **Float planes**: moored around the sea. Same thumb: sideways turns, up climbs, let go to level out. Tap Land (or L) to glide down, then swap back to the boat on the spot. The air near the water holds the plane up, so it cannot crash.
 - **Nine places** on a looping 3 by 3 chart, each with its own islands, animals, skies and songs. `js/realms.js` is the list to edit; challenges borrow their scenery from it.
 - **Drop**: good trim charges it. Released, it waits for the next bar, builds for one bar, then plays for eight.

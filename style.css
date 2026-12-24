@@ -22,6 +22,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #marker i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;background:var(--accent);clip-path:polygon(50% 0,92% 100%,50% 74%,8% 100%)}
 #marker span{position:absolute;top:18px;left:-40px;width:80px;text-align:center;font-size:14px;text-shadow:0 1px 6px #2a2256cc}
 #rope{right:calc(var(--r) + 20px);top:50%;transform:translateY(-62%);display:grid;justify-items:center;gap:6px;transition:opacity .3s}
+#rope.rest{opacity:.22}
 #rope em{font-style:normal;font-size:14px;text-shadow:0 1px 6px #2a2256}
 #rope div{position:relative;width:6px;height:min(190px,30vh);border-radius:3px;background:#ffffff4d}
 #rope u{position:absolute;left:-5px;right:-5px;border-radius:9px;background:var(--accent);opacity:.55;transition:opacity .2s}

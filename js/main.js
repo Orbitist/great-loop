@@ -143,7 +143,7 @@ const coach = (t, secs = 1e9) => { const e = $('#coach'); if (t) e.textContent =
 const LESSONS = [
   { say: 'Slide your thumb left and right to steer', ok: () => abs(boat.steer) > .4, need: 1.2 },
   { say: 'Pull down to haul the sail in, push up to let it out', ok: () => abs(input.pulled) > .16, need: .1 },
-  { say: 'Keep the white bead in the gold and the sail lights up', ok: () => boat.eff > .85, need: 3.5 },
+  { say: 'Work the rope until the mast glows red. Blue means you’re slow.', ok: () => boat.eff > .85, need: 3.5 },
   { say: 'Good trim charges the drop', ok: () => g.flow > .5, need: .1, start: () => { g.flow = max(g.flow, .3); } },
   { say: 'Sail into the pillar of light when you want a challenge', ok: () => true, need: 6 },
 ];
@@ -154,7 +154,7 @@ function teach(dt) {
 
 // ---------- one thumb: sideways is the tiller, up and down is the rope ----------
 const input = { id: null, x0: 0, y0: 0, x: 0, y: 0, t: 0, moved: 0, pulled: 0, keys: {} }, RANGE = 200, stick = $('#stick'), nub = $('#stick i');
-const pull = dy => { const d = clamp(boat.trim + dy / RANGE) - boat.trim; boat.trim += d; input.pulled += d; };
+const pull = dy => { const d = clamp(boat.trim + dy / RANGE) - boat.trim; boat.trim += d; input.pulled += d; ropeT = g.time; }; let ropeT = -9;
 const view = $('#view');
 view.addEventListener('pointerdown', e => { if (!g.playing) return; if (input.id !== null) { fire(); return; } if (ship === plane && plane.state === 'water' && !g.ch && g.mode === 'free' && !asked) plane.takeOff(); Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }); view.setPointerCapture?.(e.pointerId); stick.style.opacity = 1; draw(); });
 view.addEventListener('pointermove', e => { if (e.pointerId !== input.id) return; const dx = e.clientX - input.x, dy = e.clientY - input.y; input.x = e.clientX; input.y = e.clientY; input.moved += hypot(dx, dy); if (ship === plane) { const q = input.y - input.y0; if (abs(q) > 78) input.y0 = input.y - Math.sign(q) * 78; } else if (abs(dy) > abs(dx) * .6) pull(dy); const o = input.x - input.x0; if (abs(o) > 78) input.x0 = input.x - Math.sign(o) * 78; draw(); });
@@ -246,7 +246,7 @@ function camera(dt) {
 const rope = $('#rope'), band = $('#rope u'), knob = $('#rope s'), charge = $('#charge'), dropB = $('#drop'), mark = $('#marker'), v3 = new THREE.Vector3(); let accent = '';
 function overlay() {
   const a = '#' + U.c_accent.value.getHexString(); if (a !== accent) document.documentElement.style.setProperty('--accent', accent = a);
-  const best = bestTrim(boat.angle), lo = clamp(best - BAND * .75), hi = clamp(best + BAND * .75), dead = abs(boat.angle) < NO_GO * .85; band.style.top = lo * 100 + '%'; band.style.height = (dead ? 0 : (hi - lo) * 100) + '%'; knob.style.top = boat.trim * 100 + '%'; rope.classList.toggle('good', boat.eff > .8);
+  const best = bestTrim(boat.angle), lo = clamp(best - BAND * .75), hi = clamp(best + BAND * .75), dead = abs(boat.angle) < NO_GO * .85; band.style.top = lo * 100 + '%'; band.style.height = (dead ? 0 : (hi - lo) * 100) + '%'; knob.style.top = boat.trim * 100 + '%'; rope.classList.toggle('good', boat.eff > .8); rope.classList.toggle('rest', lesson < 0 && g.time - ropeT > 1.1);
   charge.style.strokeDasharray = `${g.flow * 100} 100`; charge.style.opacity = g.flow > .02 ? 1 : 0; dropB.classList.toggle('full', g.flow >= 1 && g.m.level < 2);
   if (ship === plane) { const L = $('#land'); L.classList.toggle('on', plane.airborne && (g.free || g.ch?.id === 'feather')); const down = plane.state === 'land'; L.classList.toggle('up', down); L.lastElementChild.textContent = down ? 'Climb' : 'Land'; }
   if (g.target && g.playing) { const x = g.target.x - ship.x, z = g.target.z - ship.z, d = hypot(x, z); v3.set(x, g.target.y ?? 7, z).project(cam); const behind = v3.z > 1, W = innerWidth, H = innerHeight; let sx = (v3.x * .5 + .5) * W, sy = (-v3.y * .5 + .5) * H; if (behind) { sx = W - sx; sy = H; } const off = behind || sx < 30 || sx > W - 30, cx = clamp(sx, 40, W - 74), cy = clamp(sy, H * .2, H * .62); const ang = off ? (sx < W / 2 ? -90 : 90) : 180; mark.style.opacity = off || (g.free && d > 60) ? 1 : 0; mark.style.transform = `translate(${cx}px,${off ? H * .42 : max(H * .16, cy - 46)}px)`; mark.firstChild.style.transform = `rotate(${ang}deg)`; mark.lastChild.textContent = `${Math.round(d)} m`; } else mark.style.opacity = 0;

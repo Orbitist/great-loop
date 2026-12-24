@@ -48,6 +48,7 @@ function deckGeometry() {
   for (let i = 0; i < S.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+const SLOW = new THREE.Color('#2f8cff'), MID = new THREE.Color('#a45cff'), FAST = new THREE.Color('#ff2f2a');
 const NU = 9, NV = 6;
 class Sail { // a triangle of cloth: rows go up the luff, columns run back to the leech
   constructor(stripe) {
@@ -75,8 +76,11 @@ export class Boat {
     this.hullMat = flatMaterial({ double: true, cloth: .22 });
     this.body = new THREE.Mesh(new THREE.BufferGeometry(), this.hullMat); this.tilt.add(this.body);
     this.boomG = new THREE.Group(); this.boomG.position.set(0, 1.45, -.75); this.tilt.add(this.boomG);
-    const bb = new Builder(); bb.add(new THREE.CylinderGeometry(.05, .05, 3.0, 6), '#d99a5b', { pos: [0, 0, 1.5], rot: [PI / 2, 0, 0] });
-    this.boomG.add(new THREE.Mesh(bb.geometry(), flatMaterial()));
+    // the spars and rails are the trim gauge: red when the sail is catching the wind, blue when it is not
+    this.sparMat = flatMaterial(); this.sparMat.uniforms.uGlow.value = .8; this.good = 0; const bb = new Builder(), sp = new Builder(); bb.add(new THREE.CylinderGeometry(.075, .075, 3.0, 7), '#ffffff', { pos: [0, 0, 1.5], rot: [PI / 2, 0, 0] });
+    sp.add(new THREE.CylinderGeometry(.075, .12, 6.7, 8), '#ffffff', { pos: [0, 3.95, -.75] }); for (const x of [-1, 1]) sp.add(new THREE.BoxGeometry(.1, .13, 4.4), '#ffffff', { pos: [x * .93, .7, .1] });
+    this.boomG.add(new THREE.Mesh(bb.geometry(), this.sparMat)); this.tilt.add(new THREE.Mesh(sp.geometry(), this.sparMat));
+    this.aura = glowSprite('#ffffff', 1, .5); this.aura.scale.set(2.6, 9, 1); this.aura.position.set(0, 4.1, -.75); this.tilt.add(this.aura);
     this.main = new Sail(true); this.main.nx = 1; this.main.nz = 0; this.boomG.add(this.main.mesh);
     this.jib = new Sail(false); this.tilt.add(this.jib.mesh);
     // sailor, leaning out against the heel, with a scarf that grows as the music does
@@ -94,10 +98,8 @@ export class Boat {
     this.sail = s; this.main.paint(s); this.jib.paint(s);
     const b = new Builder();
     b.add(hullGeometry(), s.hull, { flat: false }).add(deckGeometry(), '#e8b072', { flat: false });
-    b.add(new THREE.CylinderGeometry(.045, .075, 6.7, 7), '#d99a5b', { pos: [0, 3.95, -.75] });
     b.add(new THREE.BoxGeometry(1.0, .34, 1.35), '#fff1dc', { pos: [0, .8, -.95] }).add(new THREE.BoxGeometry(1.04, .1, 1.5), s.a, { pos: [0, 1.0, -.95] });
     b.add(new THREE.BoxGeometry(.06, .06, 1.0), '#8a5a3a', { pos: [0, .95, 2.3] }).add(new THREE.BoxGeometry(.1, .8, .34), '#8a5a3a', { pos: [0, .25, 2.65] });
-    for (const x of [-1, 1]) b.add(new THREE.BoxGeometry(.05, .1, 4.4), '#fff1dc', { pos: [x * .93, .69, .1], rot: [0, 0, 0] });
     b.add(new THREE.CylinderGeometry(.012, .012, 7.1, 4), '#fff1dc', { pos: [0, 4.05, -2.05], rot: [-.39, 0, 0] });
     this.body.geometry.dispose(); this.body.geometry = b.geometry();
     this.scarfMesh.material.color.set(s.a); this.pennant.material.color.set(s.b);
@@ -153,6 +155,8 @@ export class Boat {
     this.main.mesh.material.uniforms.uGlow.value = this.jib.mesh.material.uniforms.uGlow.value = damp(this.main.mesh.material.uniforms.uGlow.value, glow, 8, dt);
     this.sailor.position.x = damp(this.sailor.position.x, clamp(-this.heel * 2.0, -.68, .68), 4, dt); this.sailor.rotation.z = this.heel * 1.2; this.sailor.rotation.y = -this.steer * .5;
     this.sailor.scale.y = 1 + .06 * m.pulse * m.groove;
+    this.good = damp(this.good, clamp((this.eff - .2) / .6), 6, dt); const q = this.good, C = this.sparMat.uniforms.uTint.value;
+    if (q < .5) C.copy(SLOW).lerp(MID, q * 2); else C.copy(MID).lerp(FAST, q * 2 - 1); this.aura.material.color.copy(C); this.lamp.material.color.copy(C); this.aura.material.opacity = (.22 + .3 * q) * (.8 + .4 * m.pulse);
     this.lamp.material.opacity = .45 + .4 * m.pulse;
     this.ribbons(dt, o);
     return landed;
