@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Great Loop</title>
+<meta name="claude:search" content="A 3D sailing game for phones, in the flat sunset style of games like Alto's Adventure. The player steers and hauls in the sail with one thumb, charges a dubstep drop by sailing well, explores a looping sea of islands and tries six sailing challenges. The music is made live and the waves move on its beat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#33407f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="fade"></div>
+
+<div id="hud">
+  <button id="pause" aria-label="Menu"><i></i><i></i></button>
+  <div id="score"><b></b><span></span></div>
+  <div id="stars" aria-label="Stars won"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.800 21.2l1.4-7L2 9.4l7-.8z"/></svg><b>0</b></div>
+  <div id="marker"><i></i><span></span></div>
+  <div id="rope" aria-label="Sail trim"><em>out</em><div><u></u><s></s></div><em>in</em></div>
+  <button id="drop" aria-label="Release the drop"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43"/><circle id="charge" cx="50" cy="50" r="43" pathLength="100"/></svg><b>Drop</b></button>
+  <div id="stick"><i></i></div>
+  <div id="coach"></div>
+  <div id="toast"></div>
+  <div id="big"></div>
+  <div id="prompt"><div><h3></h3><p></p></div><button id="go">Start</button></div>
+</div>
+
+<section id="title" class="on">
+  <h1>Great Loop</h1>
+  <p>Sail until the sea sings</p>
+  <button id="play">Set sail</button>
+  <small>Sound on. Headphones are lovely.</small>
+</section>
+
+<section id="menu">
+  <div class="sheet">
+    <header><h2>Harbour</h2><button id="sound">Sound on</button></header>
+    <button id="resume">Keep sailing</button>
+    <h3>Challenges</h3><div id="list"></div>
+    <h3>Sails</h3><div id="sails"></div>
+    <h3>Sky</h3><div id="skies"></div>
+  </div>
+</section>
+
+<section id="result">
+  <div class="card"><h2></h2><div class="row"></div><b></b><p></p><button id="again">Sail it again</button><button id="next">Next challenge</button><button id="leave" class="quiet">Back to open water</button></div>
+</section>
+<noscript>Great Loop needs JavaScript to run.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
