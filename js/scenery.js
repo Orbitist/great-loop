@@ -47,6 +47,7 @@ export function makeSky() {
         float h=(.125-.036*f)*ridge(az+f*1.7,f*2.4+1.)*sunGap*(1.+(.05+.09*uDrop)*uPulse*uGroove*(i==1?-1.:1.));
         vec3 rc=mix(mix(c_low,c_mid,.35),c_ridge,.28+.24*f);rc=mix(rc,c_low,smoothstep(.055,0.,y)*.55);
         c=mix(c,rc,smoothstep(h+.0015,h-.0015,y));}
+      c=mix(c,skyBase(normalize(vec3(d.x,.01,d.z))),smoothstep(.004,-.004,y)); // seen from the air, the haze meets the sea
       gl_FragColor=vec4(c,1.);
     }`,
   });
@@ -113,9 +114,9 @@ export function makeWater() {
 // Flat two-tone shading. color.a-like extras live in aFx: x = sway to the beat, y = glow.
 export function flatMaterial(opts = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uTint: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: 0 }, uFade: { value: 1 }, uCloth: { value: opts.cloth || 0 } },
+    uniforms: { ...U, uTint: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: 0 }, uFade: { value: 1 }, uCloth: { value: opts.cloth || 0 }, uFlap: { value: opts.flap || 0 } },
     side: opts.double ? THREE.DoubleSide : THREE.FrontSide, transparent: !!opts.transparent, vertexColors: true,
-    vertexShader: `attribute vec2 aFx;varying vec3 vC,vW,vN;varying float vG;uniform float uBeat,uPulse,uGroove,uDrop;
+    vertexShader: `attribute vec2 aFx;varying vec3 vC,vW,vN;varying float vG;uniform float uBeat,uPulse,uGroove,uDrop,uFlap;
       void main(){vec3 p=position;vec4 o=vec4(0,0,0,1);mat4 M=modelMatrix;
       #ifdef USE_INSTANCING
         M=modelMatrix*instanceMatrix;
@@ -123,8 +124,13 @@ export function flatMaterial(opts = {}) {
         o=M*o;
         float k=aFx.x*(.25+.75*uGroove+.8*uDrop);
         float side=sin(uBeat*3.14159+o.x*.05);
+        p.y+=uFlap*abs(p.x)*sin(uBeat*3.14159*(uFlap>.6?2.:.5)+o.z*.05+o.x*.03-abs(p.x)*.35);
         p.y*=1.+k*.07*uPulse;p.x+=k*side*.05*p.y;p.z+=k*cos(uBeat*1.5708)*.02*p.y;
-        vec4 w=M*vec4(p,1.);vW=w.xyz;vC=color;vG=aFx.y;vN=mat3(M)*normal;
+        vec4 w=M*vec4(p,1.);vW=w.xyz;vC=color;
+      #ifdef USE_INSTANCING_COLOR
+        vC*=instanceColor;
+      #endif
+        vG=aFx.y;vN=mat3(M)*normal;
         gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `precision highp float;varying vec3 vC,vW,vN;varying float vG;uniform vec3 uTint;uniform float uGlow,uFade,uCloth;${SKY_GLSL}
       void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;

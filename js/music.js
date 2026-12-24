@@ -7,14 +7,31 @@ const P = s => [...s.replace(/ /g, '')].map(c => c === 'x' ? 1 : c === 'o' ? .5 
 const STYLES = {
   dubstep: { k: P('x... ...o ..x. ....'), k2: P('x..x ...o ..x. ..o.'), s: P('.... .... x... ....'), h: P('x.o. x.ox x.o. x.oo') },
   house:   { k: P('x... x... x... x...'), k2: P('x... x... x... x.o.'), s: P('.... x... .... x...'), h: P('..x. ..x. ..x. o.x.') },
+  // the wispy ones: hand percussion, breathy leads, a plucked bass, and a drop that floats rather than growls
+  tropic:  { soft: 1, k: P('x... x... x... x...'), k2: P('x... x... x... x..o'), s: P('.... x... .... x...'), h: P('o.xo o.xo o.xo o.xx'), c: P('x..x ..x. ..x. x..o'), b: P('x..x ..x. x..x ..x.') },
+  dembow:  { soft: 1, k: P('x... x... x... x...'), k2: P('x..o x... x..o x...'), s: P('...x ..x. ...x ..x.'), h: P('x.o. x.o. x.o. x.oo'), c: P('..x. ...x ..x. x...'), b: P('x..x ..x. x... ..x.') },
+  garage:  { soft: 1, k: P('x... .... ..x. ....'), k2: P('x..o .... ..x. .o..'), s: P('.... x... .... x...'), h: P('x.ox .ox. x.ox .oxo'), c: P('...x .... x..x ....'), b: P('x... ..x. ..x. ...x') },
+  future:  { soft: 1, k: P('x... .... ..x. ....'), k2: P('x..x .... ..x. ..x.'), s: P('.... .... x... ....'), h: P('x.x. x.xx x.x. xxxx'), c: P('.... x... .... ..x.'), b: P('x... ..x. .... x...') },
+  chill:   { soft: 1, k: P('x... .... x.o. ....'), k2: P('x..o .... x.x. ....'), s: P('.... x... .... x...'), h: P('o.x. o.xo o.x. o.xo'), c: P('..x. ...x .x.. ..x.'), b: P('x... ..x. x... ...x') },
   dnb:     { k: P('x... .... ..x. ....'), k2: P('x.o. .... ..x. ....'), s: P('.... x... .... x...'), h: P('x.x. x.x. x.x. x.xo') },
 };
 export const SONGS = {
-  golden:   { bpm: 140, style: 'dubstep', chords: [[37, 61, 65, 68, 72], [39, 63, 67, 70, 75], [41, 60, 65, 68, 72], [44, 60, 63, 68, 75]], wob: [2, 2, 3, 4, 1, 3, 4, 6], lead: [[0, 4], [3, 3], [6, 2], [8, 3], [11, 4], [14, 3], [16, 2], [19, 3], [22, 4], [24, 3], [27, 2], [30, 1]], arp: [1, 3, 2, 4, 3, 2, 4, 3], scale: [68, 70, 72, 75, 77] },
-  violet:   { bpm: 172, style: 'dnb',     chords: [[41, 60, 65, 68, 72], [37, 61, 65, 68, 73], [44, 60, 63, 68, 72], [39, 58, 63, 67, 70]], wob: [2, 1, 2, 3, 2, 4, 3, 2], lead: [[0, 2], [4, 3], [6, 4], [12, 3], [16, 4], [20, 3], [22, 2], [28, 1]], arp: [1, 2, 3, 4, 2, 3, 4, 3], scale: [68, 70, 72, 75, 77] },
-  twilight: { bpm: 145, style: 'dubstep', chords: [[36, 60, 64, 67, 71], [43, 59, 62, 67, 74], [38, 62, 66, 69, 74], [40, 59, 64, 67, 71]], wob: [1, 2, 3, 3, 2, 4, 6, 4], lead: [[0, 3], [3, 4], [6, 3], [10, 2], [12, 3], [16, 4], [19, 3], [22, 2], [24, 1], [28, 2]], arp: [1, 4, 2, 3, 4, 2, 3, 1], scale: [67, 69, 71, 74, 76] },
-  moon:     { bpm: 120, style: 'house',   chords: [[38, 62, 66, 69, 73], [45, 61, 64, 69, 73], [42, 61, 66, 69, 73], [40, 59, 64, 68, 71]], wob: [2, 2, 2, 4, 2, 3, 2, 4], lead: [[0, 4], [6, 3], [12, 2], [16, 3], [22, 4], [26, 3], [28, 2]], arp: [1, 2, 4, 3, 2, 4, 3, 2], scale: [69, 71, 73, 76, 78] },
-  dawn:     { bpm: 128, style: 'house',   chords: [[43, 59, 62, 67, 71], [45, 61, 64, 69, 73], [47, 62, 66, 71, 74], [42, 61, 66, 69, 73]], wob: [2, 2, 3, 2, 4, 2, 3, 4], lead: [[0, 3], [3, 2], [6, 3], [8, 4], [12, 3], [16, 4], [19, 3], [22, 2], [26, 3], [30, 4]], arp: [1, 3, 4, 2, 3, 4, 2, 3], scale: [74, 76, 78, 81, 83] },
+  golden:   { name: 'Golden Hour', bpm: 140, style: 'dubstep', chords: [[37, 61, 65, 68, 72], [39, 63, 67, 70, 75], [41, 60, 65, 68, 72], [44, 60, 63, 68, 75]], wob: [2, 2, 3, 4, 1, 3, 4, 6], lead: [[0, 4], [3, 3], [6, 2], [8, 3], [11, 4], [14, 3], [16, 2], [19, 3], [22, 4], [24, 3], [27, 2], [30, 1]], arp: [1, 3, 2, 4, 3, 2, 4, 3], scale: [68, 70, 72, 75, 77] },
+  violet:   { name: 'Violet Rush', bpm: 172, style: 'dnb',     chords: [[41, 60, 65, 68, 72], [37, 61, 65, 68, 73], [44, 60, 63, 68, 72], [39, 58, 63, 67, 70]], wob: [2, 1, 2, 3, 2, 4, 3, 2], lead: [[0, 2], [4, 3], [6, 4], [12, 3], [16, 4], [20, 3], [22, 2], [28, 1]], arp: [1, 2, 3, 4, 2, 3, 4, 3], scale: [68, 70, 72, 75, 77] },
+  twilight: { name: 'Blue Voltage', bpm: 145, style: 'dubstep', chords: [[36, 60, 64, 67, 71], [43, 59, 62, 67, 74], [38, 62, 66, 69, 74], [40, 59, 64, 67, 71]], wob: [1, 2, 3, 3, 2, 4, 6, 4], lead: [[0, 3], [3, 4], [6, 3], [10, 2], [12, 3], [16, 4], [19, 3], [22, 2], [24, 1], [28, 2]], arp: [1, 4, 2, 3, 4, 2, 3, 1], scale: [67, 69, 71, 74, 76] },
+  moon:     { name: 'Moon Glide', bpm: 120, style: 'house',   chords: [[38, 62, 66, 69, 73], [45, 61, 64, 69, 73], [42, 61, 66, 69, 73], [40, 59, 64, 68, 71]], wob: [2, 2, 2, 4, 2, 3, 2, 4], lead: [[0, 4], [6, 3], [12, 2], [16, 3], [22, 4], [26, 3], [28, 2]], arp: [1, 2, 4, 3, 2, 4, 3, 2], scale: [69, 71, 73, 76, 78] },
+  dawn:     { name: 'First Light', bpm: 128, style: 'house',   chords: [[43, 59, 62, 67, 71], [45, 61, 64, 69, 73], [47, 62, 66, 71, 74], [42, 61, 66, 69, 73]], wob: [2, 2, 3, 2, 4, 2, 3, 4], lead: [[0, 3], [3, 2], [6, 3], [8, 4], [12, 3], [16, 4], [19, 3], [22, 2], [26, 3], [30, 4]], arp: [1, 3, 4, 2, 3, 4, 2, 3], scale: [74, 76, 78, 81, 83] },
+  lagoon:   { name: 'Lagoon Glass', bpm: 104, style: 'dembow', voice: 'flute', keys: 'marimba', chords: [[44, 60, 63, 67, 72], [46, 62, 65, 70, 74], [43, 58, 62, 65, 70], [36, 60, 63, 67, 70]], wob: [1, 1, 2, 1, 1, 2, 1, 2], lead: [[0, 4], [3, 3], [6, 4], [10, 2], [16, 3], [19, 4], [22, 3], [26, 1]], chop: 'x..x..x...x.x...', arp: [1, 3, 2, 4, 3, 4, 2, 3], scale: [70, 72, 75, 77, 79] },
+  coral:    { name: 'Coral Steps', bpm: 108, style: 'tropic', voice: 'vox', keys: 'pan', chords: [[43, 59, 62, 66, 69], [45, 61, 64, 69, 71], [35, 59, 62, 66, 69], [42, 57, 61, 64, 69]], wob: [1, 1, 1, 2, 1, 1, 2, 2], lead: [[0, 3], [2, 4], [6, 3], [8, 2], [14, 3], [16, 4], [22, 3], [24, 2], [28, 1]], chop: 'x..x..x..x..x.x.', arp: [2, 4, 3, 1, 4, 2, 3, 4], scale: [69, 71, 74, 76, 78] },
+  skylark:  { name: 'Skylark', bpm: 118, style: 'tropic', voice: 'vox', keys: 'harp', chords: [[45, 61, 64, 68, 73], [47, 63, 66, 71, 75], [37, 61, 64, 68, 71], [40, 59, 64, 68, 71]], wob: [1, 2, 1, 2, 1, 2, 1, 4], lead: [[0, 4], [4, 3], [7, 4], [12, 3], [16, 2], [19, 3], [22, 4], [28, 3]], chop: 'x..x..x.x..x..x.', arp: [1, 2, 3, 4, 3, 4, 2, 3], scale: [71, 73, 76, 78, 80] },
+  updraft:  { name: 'Updraft', bpm: 126, style: 'tropic', voice: 'saw', keys: 'glass', chords: [[38, 62, 65, 69, 72], [46, 62, 65, 69, 74], [41, 60, 65, 69, 72], [36, 60, 64, 67, 74]], wob: [2, 1, 2, 2, 2, 1, 2, 4], lead: [[0, 3], [3, 4], [6, 3], [8, 4], [14, 2], [16, 3], [19, 4], [24, 3], [30, 2]], chop: 'x.x..x..x.x..x..', arp: [1, 4, 3, 4, 2, 4, 3, 2], scale: [69, 72, 74, 77, 79] },
+  petals:   { name: 'Petal Drift', bpm: 96, style: 'chill', voice: 'flute', keys: 'harp', chords: [[47, 59, 63, 66, 70], [37, 61, 65, 68, 73], [46, 58, 61, 65, 68], [39, 58, 63, 66, 70]], wob: [1, 1, 1, 1, 1, 2, 1, 1], lead: [[0, 4], [4, 3], [6, 2], [12, 3], [16, 4], [20, 3], [23, 2], [26, 3]], chop: 'x...x..x....x...', arp: [1, 3, 4, 3, 2, 4, 3, 4], scale: [66, 68, 70, 73, 75] },
+  lanterns: { name: 'Lantern Bay', bpm: 100, style: 'dembow', voice: 'vox', keys: 'marimba', chords: [[41, 60, 64, 67, 72], [43, 59, 62, 67, 71], [40, 59, 62, 64, 67], [45, 60, 64, 67, 72]], wob: [1, 1, 2, 1, 1, 1, 2, 3], lead: [[0, 4], [3, 3], [8, 4], [11, 3], [14, 2], [16, 3], [22, 4], [27, 3]], chop: 'x..x...x..x.x...', arp: [3, 1, 4, 2, 3, 4, 1, 2], scale: [67, 69, 72, 74, 76] },
+  frost:    { name: 'Frost Choir', bpm: 130, style: 'garage', voice: 'vox', keys: 'glass', chords: [[40, 59, 63, 66, 71], [42, 58, 61, 66, 70], [44, 59, 63, 66, 71], [39, 58, 61, 66, 70]], wob: [1, 2, 1, 1, 2, 1, 1, 2], lead: [[0, 4], [6, 3], [10, 4], [16, 3], [19, 2], [26, 3]], chop: 'x..x....x.x..x..', arp: [4, 2, 3, 4, 1, 3, 2, 4], scale: [71, 73, 75, 78, 80] },
+  glowcap:  { name: 'Glowcap', bpm: 150, style: 'future', voice: 'flute', keys: 'glass', chords: [[46, 58, 62, 65, 69], [36, 60, 64, 67, 72], [45, 57, 60, 64, 67], [38, 57, 62, 65, 69]], wob: [1, 2, 3, 2, 1, 2, 4, 3], lead: [[0, 4], [6, 3], [8, 4], [12, 2], [16, 3], [22, 4], [26, 3], [28, 2]], chop: 'x..x..x.....x.x.', arp: [1, 3, 2, 4, 2, 3, 4, 3], scale: [69, 72, 74, 77, 79] },
+  giants:   { name: 'Slow Giants', bpm: 92, style: 'chill', voice: 'saw', keys: 'pan', chords: [[36, 60, 64, 67, 71], [38, 62, 66, 69, 74], [40, 59, 64, 67, 71], [43, 59, 62, 67, 74]], wob: [1, 2, 1, 2, 3, 2, 1, 4], lead: [[0, 3], [4, 4], [10, 3], [12, 2], [16, 4], [22, 3], [26, 2], [28, 3]], chop: 'x..x..x...x..x..', arp: [1, 2, 4, 3, 1, 3, 4, 2], scale: [67, 69, 71, 74, 76] },
+  starfall: { name: 'Starfall', bpm: 112, style: 'tropic', voice: 'flute', keys: 'pan', chords: [[37, 61, 65, 68, 72], [39, 63, 67, 70, 75], [41, 60, 65, 68, 72], [44, 60, 63, 68, 72]], wob: [1, 1, 2, 1, 1, 2, 1, 2], lead: [[0, 3], [3, 4], [6, 3], [12, 4], [16, 3], [18, 2], [22, 3], [28, 4]], chop: 'x..x..x...x..x.x', arp: [3, 4, 2, 4, 1, 3, 2, 4], scale: [68, 70, 72, 75, 77] },
+  halo:     { name: 'Halo', bpm: 86, style: 'chill', voice: 'vox', keys: 'glass', chords: [[42, 61, 64, 66, 73], [38, 61, 66, 69, 73], [45, 61, 64, 68, 73], [40, 59, 64, 68, 71]], wob: [1, 1, 1, 1, 1, 1, 1, 2], lead: [[0, 4], [6, 3], [12, 4], [16, 2], [24, 3]], chop: 'x.....x...x.....', arp: [1, 4, 2, 3, 4, 3, 2, 4], scale: [69, 71, 73, 76, 78] },
 };
 const DROP_BARS = 8;
 export const wobAt = (song, beat) => {
@@ -56,7 +73,7 @@ export class Music {
   }
   start() { if (this.started) return; this.started = true; const t = this.ctx.currentTime + .12; this.nextT = t; this.step = 0; this.segs = [{ t, beat: 0, bpm: SONGS[this.song].bpm, song: this.song }]; this.tick(); }
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .72, this.ctx.currentTime, .05); }
-  setSong(s) { if (this.started) this.nextSong = s === this.song ? null : s; else { this.song = s; this.segs = [{ t: 0, beat: 0, bpm: SONGS[s].bpm, song: s }]; } }
+  setSong(s, now = false) { if (this.started) { this.nextSong = s === this.song ? null : s; this.now = now && !!this.nextSong; } else { this.song = s; this.segs = [{ t: 0, beat: 0, bpm: SONGS[s].bpm, song: s }]; } }
   drop() { if (this.level >= 2 || this.pendingDrop) return false; this.pendingDrop = true; return true; }
   cancelDrop() { this.pendingDrop = false; if (this.level >= 2) this.barsLeft = Math.min(this.barsLeft, 1); }
 
@@ -84,7 +101,7 @@ export class Music {
   play(step, t) {
     const st = step % 16;
     if (st === 0) {
-      if (this.nextSong && this.level < 2) { this.song = this.nextSong; this.nextSong = null; this.segs.push({ t, beat: step / 4, bpm: SONGS[this.song].bpm, song: this.song }); }
+      if (this.nextSong && this.level < 2 && !this.pendingDrop && (this.now || (step / 16) % 4 === 0)) { this.now = false; this.sweep(t);  this.song = this.nextSong; this.nextSong = null; this.segs.push({ t, beat: step / 4, bpm: SONGS[this.song].bpm, song: this.song }); }
       if (this.level === 2) { this.setLevel(3, t); this.barsLeft = DROP_BARS; this.boom(t); }
       else if (this.level === 3) { if (--this.barsLeft <= 0) this.setLevel(Math.min(1, Math.max(1, this.want)), t); }
       else if (this.pendingDrop) { this.pendingDrop = false; this.setLevel(2, t); }
@@ -97,25 +114,47 @@ export class Music {
       this.echo.delayTime.setTargetAtTime(d16 * 3, t, .02);
       this.chordPad(ch, t, dbar, L);
       if (L === 2) this.riser(t, dbar);
-      this.wg.gain.setTargetAtTime(L === 3 ? .30 : 0, t, .012);
-      this.subG.gain.setTargetAtTime([.16, .30, 0, .34][L], t, .02);
+      this.wg.gain.setTargetAtTime(L === 3 && !Y.soft ? .30 : 0, t, .012);
+      this.subG.gain.setTargetAtTime((Y.soft ? [.12, .15, 0, .2] : [.16, .30, 0, .34])[L], t, .02); if (Y.soft && L < 3) this.breath(t, dbar, hz(ch[4]), [.045, .035, .05][L]);
       this.sub.frequency.setTargetAtTime(hz(ch[0]), t, .012);
       for (const { o, mul } of this.wo) o.frequency.setTargetAtTime(hz(ch[0]) * mul, t, .01);
     }
-    if (st % 4 === 0 && L === 3) this.wobble(step / 4, t, d16 * 4, S);
+    if (st % 4 === 0 && L === 3 && !Y.soft) this.wobble(step / 4, t, d16 * 4, S);
     if (L === 1 || L === 3) {
       const k = (L === 3 ? Y.k2 : Y.k)[st]; if (k) this.kick(t, k * (L === 3 ? 1 : .8));
-      if (Y.s[st]) this.snare(t, L === 3 ? 1 : .6);
-      if (Y.h[st]) this.hat(t, Y.h[st] * (L === 3 ? .17 : .10), st % 8 === 6);
+      if (Y.s[st]) Y.soft ? this.clap(t, L === 3 ? 1.7 : 1) : this.snare(t, L === 3 ? 1 : .6); if (Y.c?.[st]) this.conga(t, Y.c[st] * (L === 3 ? .26 : .2), st % 3); if (Y.b?.[st]) this.pluckBass(hz(ch[0] < 40 ? ch[0] + 12 : ch[0]), t, d16 * 2.6, L === 3 ? .5 : .27);
+      if (Y.h[st]) this.hat(t, Y.h[st] * (L === 3 ? .17 : .10) * (Y.soft ? 1.5 : 1), st % 8 === 6);
     } else if (L === 2) {
       const every = st < 8 ? 4 : st < 12 ? 2 : 1; if (st % every === 0 && st < 15) this.snare(t, .2 + st * .025, true);
     } else if (st === 0 && bar % 2 === 0) this.kick(t, .35);
-    if (L !== 2 && st % 2 === 0) { const n = S.arp[(step / 2) % 8]; this.pluck(hz(ch[n] + 12), t, L === 3 ? .035 : .05 + (L ? .012 : 0)); }
+    if (L !== 2 && st % 2 === 0) { const n = S.arp[(step / 2) % 8], v = L === 3 ? .035 : .05 + (L ? .012 : 0), f = hz(ch[n] + 12); S.keys ? this.keys(S.keys, f, t, v * (st % 4 ? 1.5 : 2) * (L === 3 ? 1.5 : 1)) : this.pluck(f, t, v); }
+    // the tune drifts in quietly every other eight bars, so sailing along has a melody too
+    if (Y.soft && L < 2 && bar % 8 >= (L ? 2 : 4)) for (const [q, n] of S.lead) if (q === step % 32 && (L || q % 8 === 0)) this.voice(S.voice, hz(ch[n] + (S.voice === 'vox' ? 0 : 12)), t, d16 * 4, L ? .5 : .34);
     if (L === 3) {
-      for (const [q, n] of S.lead) if (q === step % 32) this.lead(hz(ch[n] + 12), t, d16 * 2.6);
-      if ('x..x..x...x..x..'[st] === 'x') this.stab(ch, t, d16 * 1.7);
+      for (const [q, n] of S.lead) if (q === step % 32) S.voice ? this.voice(S.voice, hz(ch[n] + 12), t, d16 * 3.2, 1.55) : this.lead(hz(ch[n] + 12), t, d16 * 2.6);
+      if ((S.chop || 'x..x..x...x..x..')[st] === 'x') this.stab(ch, t, d16 * (Y.soft ? 2.4 : 1.7), Y.soft ? .16 : .045);
     }
   }
+  // ---- the wispy instruments ----
+  keys(kind, f, t, v) {
+    if (kind === 'marimba') { const g = this.gain(this.duck, this.echo); this.env(g, t, .003, v * 2, .28); this.osc('sine', f, t, .35, g); const h = this.gain(this.duck); this.env(h, t, .001, v * .8, .05); this.osc('sine', f * 3.93, t, .08, h); }
+    else if (kind === 'pan') { const g = this.gain(this.duck, this.echo); this.env(g, t, .004, v * 1.5, .42); this.osc('sine', f, t, .5, g); this.osc('sine', f, t, .5, g, 9); const h = this.gain(this.duck, this.rev); this.env(h, t, .006, v * .7, .22); this.osc('sine', f * 2.005, t, .3, h); this.osc('sine', f * 3.01, t, .16, h); }
+    else if (kind === 'glass') { const g = this.gain(this.duck, this.echo, this.rev), c = this.osc('sine', f, t, .75, g), k = this.ctx.createGain(); this.env(g, t, .003, v * 1.25, .6); k.gain.setValueAtTime(f * 1.4, t); k.gain.exponentialRampToValueAtTime(f * .02, t + .3); k.connect(c.frequency); this.osc('sine', f * 3.5, t, .4, k); }
+    else { const g = this.gain(this.duck, this.echo); this.env(g, t, .004, v * 1.4, .5); this.osc('triangle', f, t, .6, g); const h = this.gain(this.duck, this.rev); this.env(h, t, .002, v * .45, .2); this.osc('sine', f * 2, t, .3, h, 6); }
+  }
+  voice(kind, f, t, dur, v) {
+    if (kind === 'saw') { const g = this.gain(this.duck, this.echo, this.rev), b = this.filt('lowpass', 1800 + 2200 * v, .8, g); this.env(g, t, .03, .11 * v, dur); for (const d of [-14, 0, 14]) this.osc('sawtooth', f, t, dur + .1, b, d); return; }
+    if (kind === 'vox') { // a sung 'ah' made of two formants, sliding up into the note
+      const g = this.gain(this.duck, this.echo, this.rev), T = dur + .15; this.env(g, t, .035, .5 * v, dur); const A = this.filt('bandpass', 780, 5, g), B = this.filt('bandpass', 1250, 7, g), C = this.filt('bandpass', 2700, 9, g); A.frequency.linearRampToValueAtTime(560, t + dur); B.frequency.setValueAtTime(1250, t); B.frequency.linearRampToValueAtTime(1750, t + dur * .8);
+      for (const d of [-8, 8]) { const o = this.osc('sawtooth', f * .94, t, T, A, d); o.frequency.exponentialRampToValueAtTime(f, t + .06); o.connect(B); o.connect(C); } this.air(f * 2, t, dur, .05 * v); return; }
+    const g = this.gain(this.duck, this.echo, this.rev), l = this.ctx.createGain(); this.env(g, t, .05, .13 * v, dur * 1.1); l.gain.setValueAtTime(0, t); l.gain.linearRampToValueAtTime(f * .012, t + dur * .6); const o = this.osc('sine', f, t, dur + .2, g), p = this.osc('triangle', f, t, dur + .2, this.filt('lowpass', f * 2.2, .5, g)); this.osc('sine', 5.4, t, dur + .2, l); l.connect(o.frequency); l.connect(p.frequency); this.air(f, t, dur * .7, .16 * v);
+  }
+  air(f, t, dur, v) { const g = this.gain(this.duck, this.rev), b = this.filt('bandpass', f, 12, g); this.env(g, t, .03, v, dur); this.nz(t, dur + .1, b, Math.random()); }
+  breath(t, dur, f, v) { const g = this.gain(this.duck, this.rev), b = this.filt('bandpass', f, 3, g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * .55); g.gain.linearRampToValueAtTime(0, t + dur); b.frequency.setValueAtTime(f, t); b.frequency.linearRampToValueAtTime(f * 2, t + dur * .6); this.nz(t, dur, b, Math.random()); }
+  sweep(t) { const g = this.gain(this.master, this.rev), b = this.filt('bandpass', 5200, .9, g); this.env(g, t, .02, .13, 2.2); b.frequency.setValueAtTime(5200, t); b.frequency.exponentialRampToValueAtTime(500, t + 2.2); this.nz(t, 2.3, b); }
+  clap(t, v) { this.snares.push(t); const g = this.gain(this.drums, this.rev), b = this.filt('bandpass', 1700, .9, g); for (const d of [0, .011, .023]) { g.gain.setValueAtTime(.62 * v, t + d); g.gain.exponentialRampToValueAtTime(.12 * v, t + d + .009); } g.gain.setValueAtTime(.5 * v, t + .033); g.gain.exponentialRampToValueAtTime(.0001, t + .2); this.nz(t, .22, b, Math.random()); }
+  conga(t, v, n) { const f = [290, 215, 340][n], g = this.gain(this.drums, this.rev); this.env(g, t, .002, v, .13); this.osc('sine', f * 1.35, t, .17, g).frequency.exponentialRampToValueAtTime(f, t + .03); }
+  pluckBass(f, t, dur, v) { const g = this.gain(this.duck), b = this.filt('lowpass', 900, 3, g); this.env(g, t, .005, v, dur); b.frequency.setValueAtTime(900, t); b.frequency.exponentialRampToValueAtTime(170, t + dur * .7); this.osc('sawtooth', f, t, dur + .05, b); this.osc('triangle', f, t, dur + .05, b, 4); }
   env(g, t, a, v, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   osc(type, f, t, dur, out, det = 0) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(out); o.start(t); o.stop(t + dur); return o; }
   nz(t, dur, out, off = 0) { const n = this.ctx.createBufferSource(); n.buffer = this.noise; n.loop = true; n.connect(out); n.start(t, off); n.stop(t + dur); return n; }
@@ -128,7 +167,7 @@ export class Music {
   }
   pluck(f, t, v) { const g = this.gain(this.duck, this.echo); this.env(g, t, .004, v * 1.5, .32); this.osc('triangle', f, t, .4, g); const h = this.gain(this.duck); this.env(h, t, .002, v * .4, .1); this.osc('sine', f * 2, t, .15, h); }
   lead(f, t, dur) { const g = this.gain(this.duck, this.echo), b = this.filt('lowpass', 4200, .8, g); this.env(g, t, .012, .085, dur); for (const d of [-11, 0, 11]) this.osc('sawtooth', f, t, dur + .05, b, d); }
-  stab(ch, t, dur) { const g = this.gain(this.duck, this.rev), b = this.filt('lowpass', 3600, .7, g); this.env(g, t, .006, .045, dur); for (const m of ch.slice(1)) for (const d of [-13, 13]) this.osc('sawtooth', hz(m), t, dur + .05, b, d); }
+  stab(ch, t, dur, v = .045) { const g = this.gain(this.duck, this.rev), b = this.filt('lowpass', 3600, .7, g); this.env(g, t, .006, v, dur); for (const m of ch.slice(1)) for (const d of [-13, 13]) this.osc('sawtooth', hz(m), t, dur + .05, b, d); }
   kick(t, v) {
     this.kicks.push(t); const g = this.gain(this.drums); this.env(g, t, .002, .95 * v, .3); const o = this.osc('sine', 165, t, .34, g); o.frequency.exponentialRampToValueAtTime(46, t + .11);
     const c = this.gain(this.drums); this.env(c, t, .001, .28 * v, .022); this.osc('square', 1300, t, .03, c);

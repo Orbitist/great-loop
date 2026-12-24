@@ -10,3 +10,8 @@ window.renderSong = async (name) => {
 };
 window.ready = true;
 </script>
+<script type="module">
+// Loudness of one part on its own, to balance the band: soloPart('coral', ['voice'])
+import { Music, SONGS } from '../js/music.js';
+window.soloPart = async (name, keep) => { const all = ['kick', 'snare', 'clap', 'conga', 'hat', 'pluckBass', 'keys', 'pluck', 'voice', 'lead', 'stab', 'chordPad', 'breath', 'riser', 'boom', 'wobble', 'sweep'], bar = 240 / SONGS[name].bpm, ctx = new OfflineAudioContext(2, Math.ceil(bar * 8 * 44100), 44100), M = new Music(ctx); M.song = name; M.started = true; for (const k of all) if (!keep.includes(k)) M[k] = () => {}; if (!keep.includes('sub')) { M.subG.disconnect(); } M.wg.disconnect(); M.seaG.disconnect(); M.level = 3; M.barsLeft = 20; for (let s = 0; s < 8 * 16; s++) M.play(s, .05 + s * bar / 16); const a = (await ctx.startRendering()).getChannelData(0); let q = 0; for (const x of a) q += x * x; return +(10 * Math.log10(q / a.length)).toFixed(1); };
+</script>

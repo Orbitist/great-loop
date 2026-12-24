@@ -28,6 +28,9 @@ export const SAILS = [
   { name: 'Midnight', stars: 9, main: '#24306f', a: '#6f8cff', b: '#ffe08a', hull: '#141c4d' },
   { name: 'Koi',     stars: 12, main: '#ffffff', a: '#ff4d4d', b: '#ffffff', hull: '#f2f2f2' },
   { name: 'Aurora',  stars: 16, main: '#0f2b52', a: '#4dffc3', b: '#c07bff', hull: '#0c4a5a' },
+  { name: 'Blossom', stars: 22, main: '#fff4f8', a: '#ff94bd', b: '#8fe3c0', hull: '#a8527f' },
+  { name: 'Comet',  stars: 28, main: '#2a1a52', a: '#ffd166', b: '#ff6f91', hull: '#3a1250' },
+  { name: 'Prism',  stars: 34, main: '#ffffff', a: '#8ff5ff', b: '#ffb3e6', hull: '#7b5fe0' },
 ];
 
 function hullGeometry() {
