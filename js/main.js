@@ -8,6 +8,9 @@ import { Music, SONGS, wobAt } from './music.js';
 import { CHALLENGES as SAILING, starsFor } from './challenges.js';
 import { FLIGHTS } from './flights.js';
 import { Plane } from './plane.js';
+import { Deep, subGeometry, propGeometry } from './deep.js';
+import { mood } from './islands.js';
+import { flatMaterial, glowSprite } from './scenery.js';
 import { REALMS, CELL, FLYING, realm } from './realms.js';
 const CHALLENGES = [...SAILING, ...FLIGHTS];
 
@@ -21,7 +24,7 @@ const boat = new Boat(scene), plane = new Plane(scene), world = new World(scene)
 let ship = boat; // whichever one you are in
 
 // ---------- saved progress ----------
-let save = { best: {}, sail: 0, taught: false, muted: false, found: ['home'], wings: false, invert: false };
+let save = { best: {}, sail: 0, taught: false, muted: false, found: ['home'], wings: false, invert: false, freed: false };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('great-loop') || '{}') }; } catch { /* private mode */ }
 const store = () => { try { localStorage.setItem('great-loop', JSON.stringify(save)); } catch { /* fine */ } };
 const starsOf = c => c.id in save.best ? starsFor(c, save.best[c.id]) : 0;
@@ -64,9 +67,34 @@ function teachWings(dt) { if (wingLesson < 0) return; const L = WINGS()[wingLess
 // ---------- the DJ: every place, and the sky itself, has its own crate of songs ----------
 const dj$ = { key: '', t: 0, recent: [] };
 function dj(now = false, song = null) {
-  const here = world.near(ship.x, ship.z), crate = song ? [song] : ship === plane ? [...FLYING, here.songs[0]] : here.songs, cur = g.music.nextSong || g.music.song; dj$.t = 0;
+  const here = world.near(ship.x, ship.z), songs = save.freed && here.id === 'giants' ? ['waltz', 'halo', 'petals'] : here.songs, crate = song ? [song] : ship === plane ? [...FLYING, songs[0]] : songs, cur = g.music.nextSong || g.music.song; dj$.t = 0;
   const next = song || crate.find(k => k !== cur && !dj$.recent.includes(k)) || crate.find(k => k !== cur && k !== dj$.recent[0]) || crate[0]; dj$.recent = [next, ...dj$.recent.filter(k => k !== next)].slice(0, 4); g.music.setSong(next, now); return next;
 }
+// ---------- night over the giants, and the way down ----------
+const NIGHT_STARS = 6, subTop = { g: new THREE.Group(), x: 0, z: 0, on: false, up: 0, no: false, d: 1e9 }; { const m = flatMaterial(); subTop.g.add(new THREE.Mesh(subGeometry(), m)); const p = new THREE.Mesh(propGeometry(), m); p.position.z = 4.7; subTop.g.add(p); subTop.lamp = glowSprite('#b9ffb0', 9, .8); subTop.lamp.position.set(.3, 5.6, -.5); subTop.g.add(subTop.lamp); subTop.g.scale.setScalar(1.5); subTop.g.rotation.order = 'YXZ'; subTop.g.visible = false; scene.add(subTop.g); }
+let giantT = 0;
+function nightfall() { // the party goes on, but the water is asking for you
+  const a = boat.h + .25; [subTop.x, subTop.z] = clearOf(boat.x + sin(a) * 85, boat.z - cos(a) * 85, 10); subTop.h = a + 1.9; subTop.on = true; subTop.up = 0; subTop.no = false; setSky('moon', 7); g.music.muffle(1500, 2); g.music.groan(); coach(save.freed ? 'The old submarine is back' : 'Night falls. The giants don’t stop. Something is knocking under the water.', 8);
+}
+function watchNight(dt) {
+  if (g.mode === 'free' && hereId === 'giants' && ship === boat && lesson < 0 && !save.freed && !subTop.on && totalStars() >= NIGHT_STARS && (giantT += dt) > 22) nightfall();
+  if (subTop.on && (!g.free || hereId !== 'giants')) dawnAgain(); const s = subTop; s.g.visible = s.on; if (!s.on) { s.d = 1e9; return; }
+  s.up = min(1, s.up + dt * .28); const x = loopDelta(s.x - ship.x), z = loopDelta(s.z - ship.z); s.d = hypot(x, z); if (s.d > 60) s.no = false; s.g.position.set(x, height(x, z) - .4 - 9 * (1 - s.up) ** 2, z); s.g.rotation.set(sin(g.time * .9) * .06, -s.h, sin(g.time * .7) * .09); s.lamp.material.opacity = sin(g.time * 5) > .2 ? .9 : .15;
+}
+function dawnAgain() { subTop.on = false; subTop.g.visible = false; giantT = -40; g.music.muffle(20000, .8); }
+// The bright world breaks into pixels, then you are under it. The same, backwards, on the way up.
+let dive = null;
+const deep = new Deep(renderer, { music: () => g.music, coach: (t, s) => coach(t, s), toast: t => g.toast(t), big: t => big(t), buzz: v => navigator.vibrate?.(v),
+  end: () => { if (!save.freed) { save.freed = true; store(); } g.music.chime(); ask('up', 'The giants are free', 'Stay and watch as long as you like. There’s a new sail waiting too.', [['Go up', surface], ['Stay', () => { ask(null); deep.stay = 1; setTimeout(() => { if (deep.on && !dive) ask('up2', 'Still waltzing', 'Ready when you are.', [['Go up', surface]]); }, 14000); }]]); } });
+function goBelow() { if (dive) return; ask(null); coach(''); g.playing = false; g.music.muffle(260, .5); g.music.splash(1); g.music.setSong('giants', true); dive = { t: 0, down: true }; }
+function surface() { if (dive) return; ask(null); coach(''); g.playing = false; dive = { t: 0, down: false }; }
+function runDive(dt) {
+  dive.t += dt; const T = 1.7; if (dive.t < T) return;
+  if (dive.down && !deep.on) { subTop.on = subTop.g.visible = false; deep.enter(); document.body.classList.add('deep'); g.mode = 'deep'; g.music.cancelDrop(); $('#drop b').textContent = 'Pulse'; }
+  else if (!dive.down && deep.on) { deep.on = false; document.body.classList.remove('deep'); $('#drop b').textContent = 'Drop'; g.music.muffle(20000, .3); mood.waltz = save.freed; status = null; for (const id of ['toast', 'big', 'place', 'score']) $('#' + id).classList.remove('on', 'pop'); const G = world.islands.filter(s => s.kind === 'giant' && s.realm === 'giants').sort((a, b) => a.d - b.d)[0], up = g.wind.to + PI + 1.1; if (G) { const [x, z] = clearOf(G.x - sin(up) * 125, G.z + cos(up) * 125, 14); resetBoat(x, z, Math.atan2(loopDelta(G.x - x), -loopDelta(G.z - z)) - .22); } else resetBoat(boat.x, boat.z, boat.h); g.mode = 'free'; hereId = 'giants'; skyN = 0; setSky(save.freed ? 'dawn' : 'ember', 0); giantT = -40; if (save.freed) { g.music.setSong('waltz', true); dj$.t = -60; coach('Up here, they’re waltzing', 7); } else dj(true); hud(); }
+  g.playing = true; if (dive.t > T + 1.3) dive = null;
+}
+const diveK = () => dive ? dive.t < 1.7 ? dive.t / 1.7 : max(0, 1 - (dive.t - 1.7) / 1.3) : 0;
 let hereId = 'home', dwell = 0;
 function explore(dt) { // notice when you cross into another place
   if ((dj$.t += dt) > 84 && g.m.level < 2) dj();
@@ -83,7 +111,7 @@ function openWater(quiet) {
   windBase = g.wind.to = 95 * PI / 180; if (!quiet) resetBoat(g.home?.x || 0, g.home?.z || 0, g.home?.h ?? SUN_AZ); g.mode = 'free'; g.playing = true; paintBeacons(); show(null); hud(); if (g.wasRace) { g.wasRace = false; const L = world.near(boat.x, boat.z); hereId = L.id; skyN = 0; setSky(L.skies[0], 0); dj(true); }
 }
 function startChallenge(c) {
-  if (g.free) { setSail(true); g.home = { x: boat.x, z: boat.z, h: wrap(boat.h + PI) }; }
+  if (deep.on || dive) return;   if (g.free) { setSail(true); g.home = { x: boat.x, z: boat.z, h: wrap(boat.h + PI) }; }
   g.wasRace = true; wingLesson = -1; g.showRest = false; g.mode = 'wait'; g.playing = false; show(null); ask(null);
   fade(() => {
     world.clearCourse(); g.free = false; g.ch = c; g.c = { t: 0, score: 0 }; g.target = null; g.flow = c.charge ? .6 : .25; g.music.cancelDrop(); silent = null;
@@ -103,13 +131,13 @@ function finish() {
 // ---------- menus ----------
 function hud() { $('#stars b').textContent = totalStars(); }
 function openMenu() {
-  if (!['free', 'race', 'count'].includes(g.mode)) return; g.back = g.mode; g.mode = 'menu'; g.playing = false; show('menu');
+  if (dive || !['free', 'race', 'count', 'deep'].includes(g.mode)) return; g.back = g.mode; g.mode = 'menu'; g.playing = false; show('menu');
   const row = c => { const p = PALETTES[c.palette], n = starsOf(c); return `<button data-i="${CHALLENGES.indexOf(c)}" style="background:linear-gradient(#2a225650,#2a225650),linear-gradient(100deg,${p.ridge},${p.mid})"><b>${c.name}</b><em class="st" aria-label="${n} of 3 stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></em><span>${c.blurb}${c.id in save.best ? ` Best: ${c.fmt(save.best[c.id])}` : ''}</span></button>`; };
   $('#list').innerHTML = SAILING.map(row).join(''); $('#flist').innerHTML = FLIGHTS.map(row).join('');
   const here = world.near(ship.x, ship.z).id; $('#map').innerHTML = REALMS.map(L => { const p = PALETTES[L.skies[0]], ok = save.found.includes(L.id); return `<button data-id="${L.id}" ${ok ? '' : 'disabled'} class="${g.free && here === L.id ? 'sel' : ''}" style="background:linear-gradient(${p.top},${p.mid} 60%,${p.low})">${ok ? L.name : '?'}</button>`; }).join(''); $('#mapbox').style.display = g.free ? '' : 'none'; song$();
-  const T = totalStars(); $('#sails').innerHTML = SAILS.map((s, i) => `<button data-i="${i}" class="${i === save.sail ? 'sel' : ''}" ${T < s.stars ? 'disabled' : ''} style="background:linear-gradient(${s.a} 0 30%,${s.b} 30% 48%,${s.main} 48%)">${T < s.stars ? `${s.stars} stars` : s.name}</button>`).join('');
+  const T = totalStars(); $('#sails').innerHTML = SAILS.map((s, i) => `<button data-i="${i}" class="${i === save.sail ? 'sel' : ''}" ${T < s.stars || s.deep && !save.freed ? 'disabled' : ''} style="background:linear-gradient(${s.a} 0 30%,${s.b} 30% 48%,${s.main} 48%)">${T < s.stars ? `${s.stars} stars` : s.deep && !save.freed ? 'Below' : s.name}</button>`).join('');
   $('#skies').innerHTML = CYCLE.map(k => { const p = PALETTES[k]; return `<button data-k="${k}" class="${paletteName() === k ? 'sel' : ''}" style="background:linear-gradient(${p.top},${p.mid} 60%,${p.low})">${p.name}</button>`; }).join('');
-  $('#resume').textContent = g.ch ? `Back to ${g.ch.name}` : ship === plane ? 'Keep flying' : 'Keep sailing'; $('#stickway').textContent = save.invert ? 'Pull back to climb' : 'Push up to climb'; $('#skies').previousElementSibling.style.display = $('#skies').style.display = g.free ? '' : 'none';
+  $('#below').style.display = save.freed && g.free && !deep.on ? '' : 'none'; $('#resume').textContent = deep.on ? 'Keep diving' : g.ch ? `Back to ${g.ch.name}` : ship === plane ? 'Keep flying' : 'Keep sailing'; $('#stickway').textContent = save.invert ? 'Pull back to climb' : 'Push up to climb'; $('#skies').previousElementSibling.style.display = $('#skies').style.display = g.free ? '' : 'none';
 }
 const closeMenu = () => { g.mode = g.back; g.playing = true; show(null); };
 $('#pause').onclick = openMenu; $('#resume').onclick = closeMenu;
@@ -123,9 +151,12 @@ $('#sound').onclick = () => { save.muted = !save.muted; store(); g.music.setMute
 let asked = null; // the card at the bottom: a name, a line, and one or two things you can do
 function ask(key, title, text, acts) { if (key === asked) return; asked = key; const e = $('#prompt'); e.classList.toggle('on', !!key); if (!key) return; e.querySelector('h3').textContent = title; e.querySelector('p').textContent = text; const q = e.querySelector('.acts'); q.textContent = ''; acts.forEach(([label, fn], i) => { const b = document.createElement('button'); b.textContent = label; if (i) b.className = 'quiet'; b.onclick = fn; q.append(b); }); }
 $('#land').addEventListener('pointerdown', e => { e.stopPropagation(); if (!g.playing || ship !== plane) return; if (plane.state === 'land') { plane.takeOff(); return; } plane.land(); });
+$('#ascend').onclick = () => { closeMenu(); surface(); }; $('#below').onclick = () => { closeMenu(); giantsNight(); };
 $('#again').onclick = () => startChallenge(g.ch);
 $('#next').onclick = () => startChallenge(CHALLENGES[(CHALLENGES.indexOf(g.ch) + 1) % CHALLENGES.length]);
 $('#leave').onclick = () => { show(null); fade(() => openWater()); };
+function giantsNight() { travel('giants'); setTimeout(() => { nightfall(); [subTop.x, subTop.z] = clearOf(boat.x + sin(boat.h) * 60, boat.z - cos(boat.h) * 60, 6); }, 1500); }
+if ($('#skipdown')) $('#skipdown').onclick = () => { $('#play').onclick(); lesson = -1; coach(''); if (!save.found.includes('giants')) { save.found.push('giants'); store(); } giantsNight(); };
 let skyT = 0; const setSky = (k, s) => { setPalette(k, s); skyT = 0; };
 
 $('#play').onclick = () => {
@@ -135,7 +166,7 @@ $('#play').onclick = () => {
 };
 const wake = () => { const c = g.music.ctx; if (c && c.state !== 'running' && !document.hidden) c.resume().catch(() => {}); };
 addEventListener('pointerdown', wake); addEventListener('touchend', wake);
-document.addEventListener('visibilitychange', () => { const c = g.music.ctx; if (document.hidden) { c?.suspend(); if (g.mode === 'race') openMenu(); } else wake(); });
+document.addEventListener('visibilitychange', () => { const c = g.music.ctx; if (document.hidden) { c?.suspend(); if (g.mode === 'race' || g.mode === 'deep') openMenu(); } else wake(); });
 
 // ---------- first sail ----------
 let lesson = -1, lt = 0, coachUntil = 0;
@@ -157,16 +188,17 @@ const input = { id: null, x0: 0, y0: 0, x: 0, y: 0, t: 0, moved: 0, pulled: 0, k
 const pull = dy => { const d = clamp(boat.trim + dy / RANGE) - boat.trim; boat.trim += d; input.pulled += d; ropeT = g.time; }; let ropeT = -9;
 const view = $('#view');
 view.addEventListener('pointerdown', e => { if (!g.playing) return; if (input.id !== null) { fire(); return; } if (ship === plane && plane.state === 'water' && !g.ch && g.mode === 'free' && !asked) plane.takeOff(); Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }); view.setPointerCapture?.(e.pointerId); stick.style.opacity = 1; draw(); });
-view.addEventListener('pointermove', e => { if (e.pointerId !== input.id) return; const dx = e.clientX - input.x, dy = e.clientY - input.y; input.x = e.clientX; input.y = e.clientY; input.moved += hypot(dx, dy); if (ship === plane) { const q = input.y - input.y0; if (abs(q) > 78) input.y0 = input.y - Math.sign(q) * 78; } else if (abs(dy) > abs(dx) * .6) pull(dy); const o = input.x - input.x0; if (abs(o) > 78) input.x0 = input.x - Math.sign(o) * 78; draw(); });
-const lift = e => { if (e.pointerId !== input.id) return; input.id = null; stick.style.opacity = 0; if (performance.now() - input.t < 220 && input.moved < 12 && g.flow >= 1) fire(); };
+view.addEventListener('pointermove', e => { if (e.pointerId !== input.id) return; const dx = e.clientX - input.x, dy = e.clientY - input.y; input.x = e.clientX; input.y = e.clientY; input.moved += hypot(dx, dy); if (ship === plane || deep.on) { const q = input.y - input.y0; if (abs(q) > 78) input.y0 = input.y - Math.sign(q) * 78; } else if (abs(dy) > abs(dx) * .6) pull(dy); const o = input.x - input.x0; if (abs(o) > 78) input.x0 = input.x - Math.sign(o) * 78; draw(); });
+const lift = e => { if (e.pointerId !== input.id) return; input.id = null; stick.style.opacity = 0; if (performance.now() - input.t < 220 && input.moved < 12 && (g.flow >= 1 || deep.on)) fire(); };
 view.addEventListener('pointerup', lift); view.addEventListener('pointercancel', lift);
-const draw = () => { const f = ship === plane; stick.style.transform = `translate(${input.x0}px,${f ? input.y0 : input.y}px)`; nub.style.transform = `translate(${input.x - input.x0}px,${f ? input.y - input.y0 : 0}px)`; };
+const draw = () => { const f = ship === plane || deep.on; stick.style.transform = `translate(${input.x0}px,${f ? input.y0 : input.y}px)`; nub.style.transform = `translate(${input.x - input.x0}px,${f ? input.y - input.y0 : 0}px)`; };
 addEventListener('keydown', e => { input.keys[e.key] = 1; if (e.key === ' ' && g.playing) { e.preventDefault(); fire(); } if (e.key === 'l' && g.playing && ship === plane) plane.land(); if (e.key === 'Escape') g.mode === 'menu' ? closeMenu() : openMenu(); }); addEventListener('keyup', e => { input.keys[e.key] = 0; });
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest?.('.sheet')) e.preventDefault(); }, { passive: false });
 $('#drop').addEventListener('pointerdown', e => { e.stopPropagation(); fire(); });
 let silent = null; // when there is no audio, the drop still runs on the same bar clock
-function fire() { if (!g.playing || g.flow < 1) return; const ok = g.music.started && running() ? g.music.drop() : !silent && (silent = { at: Math.ceil(clockBeat / 4) * 4 }, true); if (ok) { g.toast('Here it comes'); if (lesson === 3) lt = 9; } }
+function fire() { if (deep.on) { if (g.playing) deep.pulse(); return; } if (!g.playing || g.flow < 1) return; const ok = g.music.started && running() ? g.music.drop() : !silent && (silent = { at: Math.ceil(clockBeat / 4) * 4 }, true); if (ok) { g.toast('Here it comes'); if (lesson === 3) lt = 9; } }
 const running = () => g.music.ctx?.state === 'running';
+function deepInput() { const k = input.keys; let s = 0, l = 0; if (input.id !== null) { const c = q => Math.sign(q) * max(0, abs(q) - .08) ** 1.2 * 1.12; s = c(clamp((input.x - input.x0) / 66, -1, 1)); l = c(clamp((input.y0 - input.y) / 66, -1, 1)); if (save.invert) l = -l; } if (k.ArrowLeft || k.a) s -= 1; if (k.ArrowRight || k.d) s += 1; if (k.ArrowUp || k.w) l += 1; if (k.ArrowDown || k.s) l -= 1; return { steer: clamp(s, -1, 1), lift: clamp(l, -1, 1), held: input.id !== null || !!(k.ArrowLeft || k.ArrowRight || k.ArrowUp || k.ArrowDown || k.a || k.d || k.w || k.s) }; }
 function readInput(dt) {
   const k = input.keys; let s = 0; if (input.id !== null) { const q = clamp((input.x - input.x0) / 66, -1, 1); s = Math.sign(q) * max(0, abs(q) - .07) ** 1.25 * 1.1; }
   if (ship === plane) { let l = 0; if (input.id !== null) { const q = clamp((input.y0 - input.y) / 66, -1, 1); l = Math.sign(q) * max(0, abs(q) - .12) ** 1.2 * 1.17; } if (k.ArrowUp || k.w) l += 1; if (k.ArrowDown || k.s) l -= 1; plane.lift = clamp(save.invert && input.id !== null ? -l : l, -1, 1); if (k.ArrowLeft || k.a) s -= 1; if (k.ArrowRight || k.d) s += 1; plane.steer = clamp(s, -1, 1); return; }
@@ -189,7 +221,7 @@ function autopilot() {
 // ---------- frame ----------
 let camYaw = SUN_AZ, last = performance.now(), smooth = null, shake = 0, fov = 60, slow = 0, dpr = min(devicePixelRatio || 1, 2);
 const camP = new THREE.Vector3(0, 6, 14), look = new THREE.Vector3(), tmp = new THREE.Vector3();
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; world.px.value = h * dpr * .9; } addEventListener('resize', resize); resize();
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; world.px.value = h * dpr * .9; if (deep.on) deep.resize(); } addEventListener('resize', resize); resize();
 function readMusic(dt) {
   const M = g.music; let r;
   if (M.started && running()) { M.tick(); const now = M.ctx.currentTime - (M.ctx.outputLatency || M.ctx.baseLatency || 0); smooth = smooth === null || abs(now - smooth) > .12 ? now : smooth + dt + (now - smooth - dt) * .08; r = M.at(smooth); }
@@ -199,6 +231,8 @@ function readMusic(dt) {
 }
 export function step(dt) {
   g.time += dt; const dB = readMusic(dt), m = g.m, paused = g.mode === 'menu';
+  if (dive && !paused) runDive(dt); if (deep.on) { if (!paused) { deep.step(dt, m, g.bot ? g.deepBot?.() || { steer: 0, lift: 0, held: 1 } : g.playing ? deepInput() : { steer: 0, lift: 0 }); if (coachUntil && g.time > coachUntil) coach(''); } deepHud(); return; }
+  watchNight(paused ? 0 : dt);
   const D = paused ? dt * .0 : dt; g.push = g.nudge || null; g.nudge = null;
   g.music.want = g.ch && g.mode !== 'result' ? 1 : g.playing && g.flow > .3 ? 1 : 0;
   if (g.playing) { g.bot ? autopilot() : readInput(dt); } else if (!paused) autopilot();
@@ -216,13 +250,15 @@ export function step(dt) {
 }
 function rules(dt) {
   if (coachUntil && g.time > coachUntil) coach('');
+  if (dive) return;
   if (g.mode === 'free') {
     if (ship === boat) teach(dt); else teachWings(dt); const B = ship === boat && world.beacons.find(b => b.d < 20), P = ship === boat && world.planes.find(p => p.d < 24 && !p.off); g.near = B;
-    if (P) ask('p' + P.def.id, `${P.def.craft}, a float plane`, `${P.def.name}: ${P.def.blurb}`, [['Start challenge', () => startChallenge(P.def)], ['Just fly', () => { ask(null); board(P); }]]);
+    if (ship === boat && subTop.on && !subTop.no && subTop.d < 25) ask('sub', 'An old submarine', 'Rusted through, hatch open, engine running. The knocking is coming from right under the giants.', [['Go below', goBelow], ['Not now', () => { subTop.no = true; ask(null); }]]);
+    else     if (P) ask('p' + P.def.id, `${P.def.craft}, a float plane`, `${P.def.name}: ${P.def.blurb}`, [['Start challenge', () => startChallenge(P.def)], ['Just fly', () => { ask(null); board(P); }]]);
     else if (B) ask('b' + B.def.id, B.def.name, B.def.blurb, [['Start', () => startChallenge(B.def)]]);
     else if (ship === plane && plane.state === 'water' && plane.touched && plane.speed < 7) ask('down', 'Safely down', 'Swap to your boat here, or head back up.', [['Set sail', () => { ask(null); setSail(); }], ['Take off', () => { ask(null); plane.takeOff(); }]]);
     else ask(null);
-    const b = [...world.beacons, ...world.planes.filter(p => !p.off && p.d < 1e8)].sort((a, c) => (starsOf(a.def) > 0) - (starsOf(c.def) > 0) || a.d - c.d)[0]; g.target = { x: ship.x + (b.rx || 0), z: ship.z + (b.rz || 0) }; if (ship === plane || g.bot && !g.roam) g.target = null;
+    const b = [...world.beacons, ...world.planes.filter(p => !p.off && p.d < 1e8)].sort((a, c) => (starsOf(a.def) > 0) - (starsOf(c.def) > 0) || a.d - c.d)[0]; g.target = { x: ship.x + (b.rx || 0), z: ship.z + (b.rz || 0) }; if (subTop.on) g.target = { x: ship.x + loopDelta(subTop.x - ship.x), z: ship.z + loopDelta(subTop.z - ship.z) }; else if (ship === plane || g.bot && !g.roam) g.target = null;
     if ((world.trailT -= dt) < 0 && lesson < 0 && ship === plane) { world.trailT = 7; if (plane.airborne) { let a = plane.h + (Math.random() - .5) * .8, x = ship.x + sin(ship.h) * 95, z = ship.z - cos(ship.h) * 95; const c = (Math.random() - .5) * .16, y0 = clamp(plane.y + (Math.random() - .6) * 22, 7, 90), k = Math.random() * 6; for (let i = 0; i < 13; i++) { x += sin(a) * 12; z -= cos(a) * 12; a += c; if (!world.islands.some(s => hypot(loopDelta(s.x - x), loopDelta(s.z - z)) < (s.r || 50) + 8)) world.addLight(x, z, max(5, y0 + sin(i * .5 + k) * 7)); } } }
     else if (world.trailT < 0 && lesson < 0) { world.trailT = 9; const up = g.wind.to + PI; let a = wrap(boat.h + (Math.random() - .5) * .7); const q = wrap(a - up); if (abs(q) < .95) a = up + (Math.sign(q) || 1) * .95; const c = (Math.random() - .5) * .16; let x = boat.x + sin(boat.h) * 45, z = boat.z - cos(boat.h) * 45; for (let i = 0; i < 11; i++) { x += sin(a) * 9; z -= cos(a) * 9; a += c; if (!world.islands.some(s => hypot(loopDelta(s.x - x), loopDelta(s.z - z)) < (s.r || 34) + 6)) world.addLight(x, z); } }
   } else if (g.mode === 'count') {
@@ -249,14 +285,23 @@ function overlay() {
   const best = bestTrim(boat.angle), lo = clamp(best - BAND * .75), hi = clamp(best + BAND * .75), dead = abs(boat.angle) < NO_GO * .85; band.style.top = lo * 100 + '%'; band.style.height = (dead ? 0 : (hi - lo) * 100) + '%'; knob.style.top = boat.trim * 100 + '%'; rope.classList.toggle('good', boat.eff > .8); rope.classList.toggle('rest', lesson < 0 && g.time - ropeT > 1.1);
   charge.style.strokeDasharray = `${g.flow * 100} 100`; charge.style.opacity = g.flow > .02 ? 1 : 0; dropB.classList.toggle('full', g.flow >= 1 && g.m.level < 2);
   if (ship === plane) { const L = $('#land'); L.classList.toggle('on', plane.airborne && (g.free || g.ch?.id === 'feather')); const down = plane.state === 'land'; L.classList.toggle('up', down); L.lastElementChild.textContent = down ? 'Climb' : 'Land'; }
-  if (g.target && g.playing) { const x = g.target.x - ship.x, z = g.target.z - ship.z, d = hypot(x, z); v3.set(x, g.target.y ?? 7, z).project(cam); const behind = v3.z > 1, W = innerWidth, H = innerHeight; let sx = (v3.x * .5 + .5) * W, sy = (-v3.y * .5 + .5) * H; if (behind) { sx = W - sx; sy = H; } const off = behind || sx < 30 || sx > W - 30, cx = clamp(sx, 40, W - 74), cy = clamp(sy, H * .2, H * .62); const ang = off ? (sx < W / 2 ? -90 : 90) : 180; mark.style.opacity = off || (g.free && d > 60) ? 1 : 0; mark.style.transform = `translate(${cx}px,${off ? H * .42 : max(H * .16, cy - 46)}px)`; mark.firstChild.style.transform = `rotate(${ang}deg)`; mark.lastChild.textContent = `${Math.round(d)} m`; } else mark.style.opacity = 0;
+  pointAt(g.target, ship, cam);
 }
+function pointAt(target, from, cam) {
+  if (target && g.playing && !asked) { const x = target.x - from.x, z = target.z - from.z, d = hypot(x, z); (deep.on ? v3.set(target.x, target.y, target.z) : v3.set(x, target.y ?? 7, z)).project(cam); const behind = v3.z > 1, W = innerWidth, H = innerHeight; let sx = (v3.x * .5 + .5) * W, sy = (-v3.y * .5 + .5) * H; if (behind) { sx = W - sx; sy = H; } const off = behind || sx < 30 || sx > W - 30, cx = clamp(sx, 40, W - 74), cy = clamp(sy, H * .2, H * .62); const ang = off ? (sx < W / 2 ? -90 : 90) : 180; mark.style.opacity = off || (g.free && d > 60) ? 1 : 0; mark.style.transform = `translate(${cx}px,${off ? H * .42 : max(H * .16, cy - 46)}px)`; mark.firstChild.style.transform = `rotate(${ang}deg)`; mark.lastChild.textContent = `${Math.round(d)} m`; } else mark.style.opacity = 0;
+}
+let hullN = -1, status = null, ringN = 0;
+function deepHud() { // the ring on the button closes on every heavy beat: that is when to tap
+  const a = deep.status; if (a !== status) { status = a; $('#score b').textContent = a; $('#score span').textContent = ''; } $('#score').classList.toggle('on', !!a); if (deep.hull !== hullN) { hullN = deep.hull; $('#hull').innerHTML = '<i></i>'.repeat(max(0, hullN)) + '<i class="out"></i>'.repeat(max(0, 6 - hullN)); $('#hull').setAttribute('aria-label', `Hull ${hullN} of 6`); }
+  const fight = ['fight', 'queen'].includes(deep.act), h = ((g.m.beat / 2) % 1 + 1) % 1; dropB.classList.toggle('ready', fight); dropB.classList.toggle('full', fight && (h < .2 || h > .8)); charge.style.strokeDasharray = `${h * 100} 100`; charge.style.opacity = fight ? 1 : 0; pointAt(deep.target(), deep, deep.cam); const c = deep.calm > .5 ? '#fff0b0' : '#e08a3c'; if (c !== accent) document.documentElement.style.setProperty('--accent', accent = c);
+}
+function paint() { const k = diveK(); if (deep.on) deep.render(undefined, undefined, 1 + Math.round(k * 13), k * .6); else if (dive) { deep.resize(); deep.post.uniforms.dark.value = k * .75; deep.render(scene, cam, 1 + Math.round(k * k * 13), k); } else renderer.render(scene, cam); }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (g.manual) return; step(clamp(raw, .001, .05)); renderer.render(scene, cam);
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (g.manual) return; step(clamp(raw, .001, .05)); paint();
   // drop resolution before dropping frames
   if (raw < .2) { slow = slow * .97 + (raw > .0215 ? .03 : 0); if (slow > .6 && dpr > 1.1) { dpr = max(1.1, dpr - .3); slow = 0; resize(); } }
 }
-boat.setSail(SAILS[save.sail] || SAILS[0]); setPalette('golden', 0); resetBoat(0, 0, SUN_AZ); sea.target = .8; hud(); paintBeacons();
+boat.setSail(SAILS[save.sail] || SAILS[0]); setPalette('golden', 0); resetBoat(0, 0, SUN_AZ); mood.waltz = save.freed; sea.target = .8; hud(); paintBeacons();
 setInterval(() => { if (g.music.started && running()) g.music.tick(); }, 60); // the band keeps time even if a frame is late
-window.greatLoop = { get ship() { return ship; }, plane, board, setSail, travel, dj, REALMS, SAILING, FLIGHTS, g, boat, world, step, U, cam, renderer, scene, startChallenge, openWater, CHALLENGES, setSky, render: () => renderer.render(scene, cam), save };
+window.greatLoop = { get ship() { return ship; }, plane, board, setSail, travel, dj, REALMS, SAILING, FLIGHTS, g, boat, world, step, U, cam, renderer, scene, startChallenge, openWater, CHALLENGES, setSky, render: paint, save, deep, nightfall, giantsNight, goBelow, surface, subTop, get dive() { return dive; } };
 requestAnimationFrame(frame);

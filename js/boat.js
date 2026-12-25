@@ -31,6 +31,7 @@ export const SAILS = [
   { name: 'Blossom', stars: 22, main: '#fff4f8', a: '#ff94bd', b: '#8fe3c0', hull: '#a8527f' },
   { name: 'Comet',  stars: 28, main: '#2a1a52', a: '#ffd166', b: '#ff6f91', hull: '#3a1250' },
   { name: 'Prism',  stars: 34, main: '#ffffff', a: '#8ff5ff', b: '#ffb3e6', hull: '#7b5fe0' },
+  { name: 'Rust',   deep: true, stars: 0, main: '#5f8a5e', a: '#a5502a', b: '#1f6338', hull: '#1f6338' },
 ];
 
 function hullGeometry() {
