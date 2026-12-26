@@ -245,8 +245,14 @@ export function step(dt) {
   if (g.playing && g.mode !== 'count') { if (m.level < 2 && !g.music.pendingDrop && !silent) g.flow = clamp(g.flow + dt * (flying ? (!plane.airborne ? 0 : plane.alt < 8 ? .055 : .016) : boat.eff > .8 ? .034 : boat.eff > .5 ? .010 : -.012) * (g.ch?.charge || 1)); else if (m.level === 3) g.flow = max(0, g.flow - dt / 13); }
   if (m.level === 3 && m.wasLevel !== 3) { shake = .55; big('Drop'); if (!flying || plane.airborne) ship.speed += !flying ? 6 : plane.paced ? 3 : 12; navigator.vibrate?.([30, 40, 60]); }
   U.uOrg.value.set(ship.x, ship.z); U.uFog.value += ((flying ? 620 + min(330, plane.y * 5) : 620) - U.uFog.value) * min(1, dt); U.uBeat.value = m.beat; U.uTime.value = g.time; U.uPulse.value = m.pulse; U.uSnare.value = m.snare; U.uDrop.value = m.drop; U.uGroove.value = m.groove; U.uWob.value = m.wob; updatePalette(dt);
-  camera(dt); const hit = world.update(max(D, 1e-4), g); if (hit && !paused && flying) { plane.x += hit.x * min(hit.k, 40 * dt); plane.z += hit.z * min(hit.k, 40 * dt); const away = Math.atan2(hit.x, -hit.z); plane.h = wrap(plane.h + clamp(wrap(away - plane.h), -1, 1) * dt * 2.2); } else if (hit && !paused) { boat.x += hit.x * min(hit.k, 14 * dt); boat.z += hit.z * min(hit.k, 14 * dt); boat.speed = max(3, boat.speed * (1 - dt * 1.6)); const away = Math.atan2(hit.x, -hit.z); boat.h = wrap(boat.h + clamp(wrap(away - boat.h), -1, 1) * dt * 1.3); }
+  camera(dt); const hit = world.update(max(D, 1e-4), g); if (hit && !paused && flying) { glance(hit, dt); } else if (hit && !paused) { boat.x += hit.x * min(hit.k, 14 * dt); boat.z += hit.z * min(hit.k, 14 * dt); boat.speed = max(3, boat.speed * (1 - dt * 1.6)); const away = Math.atan2(hit.x, -hit.z); boat.h = wrap(boat.h + clamp(wrap(away - boat.h), -1, 1) * dt * 1.3); }
   g.music.wind(ship.speed); if (!paused) rules(dt); overlay();
+}
+// Touching something in the air turns you along its side, whichever way you were already leaning, and lets go as soon as you point clear.
+function glance(hit, dt) {
+  const k = min(hit.k, max(60, plane.speed * 1.5) * dt); plane.x += hit.x * k; plane.z += hit.z * k;
+  const q = wrap(plane.h - Math.atan2(hit.x, -hit.z)), side = abs(q) > 2.6 && abs(plane.steer) > .15 ? -Math.sign(plane.steer) : Math.sign(q) || 1; // q: how far the nose is from straight out
+  if (abs(q) > 1.35) plane.h = wrap(plane.h - side * min(abs(q) - 1.3, 1) * dt * 3.6);
 }
 function rules(dt) {
   if (coachUntil && g.time > coachUntil) coach('');
@@ -292,8 +298,18 @@ function pointAt(target, from, cam) {
 }
 let hullN = -1, status = null, ringN = 0;
 function deepHud() { // the ring on the button closes on every heavy beat: that is when to tap
-  const a = deep.status; if (a !== status) { status = a; $('#score b').textContent = a; $('#score span').textContent = ''; } $('#score').classList.toggle('on', !!a); if (deep.hull !== hullN) { hullN = deep.hull; $('#hull').innerHTML = '<i></i>'.repeat(max(0, hullN)) + '<i class="out"></i>'.repeat(max(0, 6 - hullN)); $('#hull').setAttribute('aria-label', `Hull ${hullN} of 6`); }
-  const fight = ['fight', 'queen'].includes(deep.act), h = ((g.m.beat / 2) % 1 + 1) % 1; dropB.classList.toggle('ready', fight); dropB.classList.toggle('full', fight && (h < .2 || h > .8)); charge.style.strokeDasharray = `${h * 100} 100`; charge.style.opacity = fight ? 1 : 0; pointAt(deep.target(), deep, deep.cam); const c = deep.calm > .5 ? '#fff0b0' : '#e08a3c'; if (c !== accent) document.documentElement.style.setProperty('--accent', accent = c);
+  const a = deep.status, a2 = deep.detail; if (a + a2 !== status) { status = a + a2; $('#score b').textContent = a; $('#score span').textContent = a2; } $('#score').classList.toggle('on', !!a); if (deep.hull !== hullN) { hullN = deep.hull; $('#hull').innerHTML = '<i></i>'.repeat(max(0, hullN)) + '<i class="out"></i>'.repeat(max(0, 6 - hullN)); $('#hull').setAttribute('aria-label', `Hull ${hullN} of 6`); }
+  const fight = ['fight', 'queen'].includes(deep.act), h = ((g.m.beat / 2) % 1 + 1) % 1; dropB.classList.toggle('ready', fight && deep.reach); dropB.classList.toggle('full', fight && deep.reach && (h < .2 || h > .8)); eelTags(h); charge.style.strokeDasharray = `${h * 100} 100`; charge.style.opacity = fight ? 1 : 0; pointAt(deep.target(), deep, deep.cam); const c = deep.calm > .5 ? '#fff0b0' : '#e08a3c'; if (c !== accent) document.documentElement.style.setProperty('--accent', accent = c);
+}
+// A square on every eel you could go for: marks for the hits it has left, and a second square that closes on it with the beat.
+const tagEls = Array.from({ length: 5 }, () => { const e = document.createElement('div'); e.className = 'eel'; e.innerHTML = '<i></i><u></u><b></b><span></span>'; $('#hud').prepend(e); return e; });
+function eelTags(h) {
+  const T = g.playing && !asked ? deep.tags() : [], W = innerWidth, H = innerHeight;
+  tagEls.forEach((e, i) => {
+    const t = T[i]; if (t) v3.copy(t.p).project(deep.cam); const on = !!t && v3.z < 1 && abs(v3.x) < .98 && v3.y > -.98 && v3.y < .56; e.style.opacity = on ? 1 : 0; if (!on) return;
+    e.style.transform = `translate(${(v3.x * .5 + .5) * W}px,${(-v3.y * .5 + .5) * H}px)`; e.classList.toggle('reach', t.reach); e.classList.toggle('hot', t.hot); e.children[1].style.transform = `scale(${t.reach ? 2.2 - 1.2 * h : 1})`;
+    const pips = '▮'.repeat(t.left) + '▯'.repeat(t.full - t.left); if (e.children[2].textContent !== pips) e.children[2].textContent = pips; const word = t.hot ? t.warn : ''; if (e.children[3].textContent !== word) e.children[3].textContent = word;
+  });
 }
 function paint() { const k = diveK(); if (deep.on) deep.render(undefined, undefined, 1 + Math.round(k * 13), k * .6); else if (dive) { deep.resize(); deep.post.uniforms.dark.value = k * .75; deep.render(scene, cam, 1 + Math.round(k * k * 13), k); } else renderer.render(scene, cam); }
 function frame(now) {
