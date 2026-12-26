@@ -7,7 +7,7 @@ import { clamp, wrap } from './boat.js';
 const { sin, cos, abs, min, max, PI, exp, hypot, random, acos, floor } = Math, TAU = PI * 2;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k;
 export const FLOOR = -70, ESCORT = '#1f6338', RUST = '#a5502a', RANGE = 34, HULL = 6;
-const CENTRE = V(0, 0, -40), ARENA = 175, EEL_HP = 8, QUEEN_HP = 40;
+const CENTRE = V(0, 0, -40), ARENA = 175, EEL_HP = 8, FIRST_HP = 4, QUEEN_HP = 40;
 
 const u = v => ({ value: v });
 const D = { uTime: u(0), uBeat: u(0), uPulse: u(0), uCalm: u(0), uVis: u(88), uEye: u(V()), uLampP: u(V()), uLampD: u(V(0, 0, -1)), uPing: u(new THREE.Vector4(0, 0, 0, -99)), uPingA: u(0) };
@@ -175,26 +175,30 @@ export class Deep {
     this.faces = this.giants.map(() => { const m = new THREE.Mesh(fg, deepMaterial()); m.rotation.order = 'YXZ'; s.add(m); return m; });
   }
   enter() {
-    if (!this.scene) this.build(); this.on = true; this.t = 0; this.act = 'sink'; this.at = 0; this.hull = HULL; this.safe = 0; this.freed = 0; this.shake = 0; this.cool = 0; this.regen = 0; this.pingT = 9; this.hit = 0; this.calm = 0; this.line = ''; this.stay = false; this.dead = false;
-    Object.assign(this, { x: 0, y: -7, z: 122, h: 0, v: 5, yaw: 0, vy: 0, pitch: 0, camYaw: 0 }); this.cp = null; for (const e of this.eels) Object.assign(e, { hp: EEL_HP, state: 'latched', fade: 0, zap: 0, flash: 0 }); for (const e of this.hunters) Object.assign(e, { hp: 0, state: 'gone', fade: 1, flash: 0 }); Object.assign(this.queen, { state: 'gone', hp: QUEEN_HP, flash: 0, fade: 0 }); this.queen.tube.mesh.visible = this.queen.head.visible = false; this.queen.tube.mesh.material.uniforms.uRust.value = 0; this.queen.tube.mesh.material.uniforms.uAlpha.value = .85;
+    if (!this.scene) this.build(); this.on = true; this.t = 0; this.act = 'sink'; this.at = 0; this.hull = HULL; this.safe = 0; this.freed = 0; this.shake = 0; this.cool = 0; this.regen = 0; this.pingT = 9; this.hit = 0; this.calm = 0; this.line = ''; this.tip = 0; this.landed = false; this.focus = null; this.reach = false; this.stay = false; this.dead = false;
+    Object.assign(this, { x: 0, y: -7, z: 122, h: 0, v: 5, yaw: 0, vy: 0, pitch: 0, camYaw: 0 }); this.cp = null; for (const e of this.eels) Object.assign(e, { hp: FIRST_HP, full: FIRST_HP, near: 1e9, warm: 0, state: 'latched', fade: 0, zap: 0, flash: 0 }); for (const e of this.hunters) Object.assign(e, { hp: 0, state: 'gone', fade: 1, flash: 0 }); Object.assign(this.queen, { state: 'gone', hp: QUEEN_HP, flash: 0, fade: 0 }); this.queen.tube.mesh.visible = this.queen.head.visible = false; this.queen.tube.mesh.material.uniforms.uRust.value = 0; this.queen.tube.mesh.material.uniforms.uAlpha.value = .85;
     for (const G of [...this.giants, ...this.chorus]) { G.calm = 0; G.freed = false; } for (const f of this.faces) f.visible = false; this.resize();
   }
   resize() { const w = innerWidth, h = innerHeight, k = min(w, h) / 200, W = max(8, Math.round(w / k)), H = max(8, Math.round(h / k)); if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H); this.post.uniforms.res.value.set(W, H); this.cam.aspect = w / h; }
   go(act) { this.act = act; this.at = 0; }
-  get status() { return this.act === 'sink' ? '' : this.act === 'queen' || this.act === 'rise' ? `The old one ${'▮'.repeat(Math.ceil(this.queen.hp / QUEEN_HP * 8))}${'▯'.repeat(8 - Math.ceil(this.queen.hp / QUEEN_HP * 8))}` : this.act === 'fight' ? `${this.freed} of 3 giants free` : ''; }
+  get status() { return this.act === 'sink' ? '' : this.act === 'queen' || this.act === 'rise' ? 'The old one' : this.act === 'fight' ? `${this.freed} of 3 giants free` : ''; }
+
+  get detail() { if (this.act === 'queen' || this.act === 'rise') { const n = Math.ceil(this.queen.hp / QUEEN_HP * 8); return '▮'.repeat(n) + '▯'.repeat(8 - n); } const G = this.act === 'fight' && this.focus?.G, n = G ? G.eels.filter(e => e.state === 'latched').length : 0; return n ? `${n} eel${n > 1 ? 's' : ''} left on this one` : ''; }
 
   // ---------- the pulse: it always works, and on the beat it bites twice as hard ----------
   pulse() {
     if (!this.on || this.cool > 0 || !['fight', 'queen'].includes(this.act)) return; const H = this.m.beat / 2, off = abs(H - Math.round(H)), good = off < .21, dmg = good ? 2 : 1; this.cool = .46; D.uPing.value.set(this.x, this.y, this.z, 0); this.pingT = 0; this.pingGood = good; this.say.music().ping(good); this.say.buzz(good ? 22 : 8); this.goods = good ? (this.goods || 0) + 1 : 0; const me = V(this.x, this.y, this.z); let near = [];
     for (const e of this.eels) if (e.state === 'latched') { let d = 1e9; for (let i = 0; i < e.tube.n; i += 3) d = min(d, me.distanceTo(e.tube.pts[i])); if (d < RANGE) near.push([d, e]); } near.sort((a, b) => a[0] - b[0]); near.forEach(([, e], i) => this.hurtEel(e, i ? dmg / 2 : dmg));
     for (const e of this.hunters) if (e.state === 'loose' && me.distanceTo(e.p) < RANGE * .9) { this.hurtEel(e, dmg); e.v.addScaledVector(V().subVectors(e.p, me).normalize(), 34); near.push([0, e]); }
-    const q = this.queen; if (this.act === 'queen' && q.state !== 'gone') { let d = me.distanceTo(q.p); for (let i = 0; i < q.tube.n; i += 3) d = min(d, me.distanceTo(q.tube.pts[i])); if (d < RANGE) { near.push([d, q]); q.hp -= dmg; q.flash = 1; this.specks.burst(q.tube.pts[6], 14, '#ffb45c', 16); if (q.hp <= 0) this.fall(); } }
-    if (near.length) this.say.toast(good ? (this.goods > 2 ? `On the beat ×${this.goods}` : 'On the beat') : 'Off the beat'); else this.say.toast('Too far. Get closer.');
+    if (near.length && good) this.landed = true; const q = this.queen; if (this.act === 'queen' && q.state !== 'gone') { let d = me.distanceTo(q.p); for (let i = 0; i < q.tube.n; i += 3) d = min(d, me.distanceTo(q.tube.pts[i])); if (d < RANGE) { near.push([d, q]); q.hp -= dmg; q.flash = 1; this.specks.burst(q.tube.pts[6], 14, '#ffb45c', 16); if (q.hp <= 0) this.fall(); } }
+    if (near.length) this.say.toast(good ? (this.goods > 2 ? `On the beat ×${this.goods}` : 'On the beat') : 'Off the beat, half as strong'); else this.say.toast('Too far. Get closer.');
   }
   hurtEel(e, d) { e.hp -= d; e.flash = 1; this.specks.burst(e.head.position, 8, '#c9ff9a', 10); if (e.hp > 0) return; e.state = 'dying'; e.fade = 0; this.specks.burst(e.head.position, 26, '#ff9a3c', 15); this.say.music().screech(); this.shake = max(this.shake, .35);
-    if (e.hunter) return; const left = e.G.eels.filter(x => x.state === 'latched').length; if (left) { const h = this.hunters.find(x => x.state === 'gone'); if (h && left === 2) this.release(h, e.head.position); } else this.free(e.G); }
+    if (e.hunter) return; const left = e.G.eels.filter(x => x.state === 'latched').length; if (!left) return this.free(e.G); const h = this.hunters.find(x => x.state === 'gone');
+    if (!this.freed) { this.tip = 4; this.say.coach(left === 2 ? 'One eel off. Two more and this giant is free.' : 'One eel left on this giant.', 6); } // the first giant is for learning, so nothing chases you yet
+    else if (h && left === 2) { this.release(h, e.head.position); if (!this.said4) { this.said4 = 1; this.say.coach('That one’s loose and coming for you. Pulse it too.', 5); } } }
   release(h, p) { h.state = 'loose'; h.hp = 4; h.fade = 0; h.p.copy(p); h.v.set(0, 8, 0); for (const q of h.tube.pts) q.copy(p); }
-  free(G) { G.freed = true; this.freed++; this.hull = HULL; this.say.big('Free'); this.say.music().toll(); this.say.buzz([40, 60, 80]); for (const L of G.legs) this.specks.burst(L.foot.getWorldPosition(V()), 24, '#fff3b0', 14); if (this.freed === 3) { this.go('rise'); } else this.say.coach(this.freed === 1 ? 'That one can rest. Two more to go.' : 'One more. Something big just moved.', 5); }
+  free(G) { G.freed = true; this.freed++; for (const e of this.eels) if (e.state === 'latched' && e.hp === FIRST_HP && e.full === FIRST_HP) e.hp = e.full = EEL_HP; this.hull = HULL; this.say.big('Free'); this.say.music().toll(); this.say.buzz([40, 60, 80]); for (const L of G.legs) this.specks.burst(L.foot.getWorldPosition(V()), 24, '#fff3b0', 14); if (this.freed === 3) { this.go('rise'); } else this.say.coach(this.freed === 1 ? 'That one can rest. Two more to go.' : 'One more. Something big just moved.', 5); }
   fall() { this.queen.state = 'falling'; this.queen.hp = 0; this.go('hush'); this.say.music().screech(true); this.say.music().hush('waltz', 4.2); this.shake = 1; this.hull = HULL; this.say.buzz([80, 60, 160]); for (let i = 0; i < 40; i += 4) this.specks.burst(this.queen.tube.pts[i], 10, '#ff9a3c', 14); for (const e of this.hunters) if (e.state === 'loose') e.state = 'dying'; }
   ouch(n, from) { if (this.safe > 0 || !['fight', 'queen'].includes(this.act)) return; this.safe = 1.7; this.hull -= n; this.hit = 1; this.regen = 0; this.shake = .8; this.say.buzz(90); this.say.music().zap(); const a = V(this.x - from.x, this.y - from.y, this.z - from.z).normalize(); this.kx = a.x * 26; this.ky = a.y * 16; this.kz = a.z * 26; if (this.hull <= 0) { this.dead = 1.6; this.hull = 0; this.say.coach('Lights out', 2); } }
 
@@ -202,16 +206,16 @@ export class Deep {
     this.t += dt; this.at += dt; m.t = this.t; this.m = m; this.cool = max(0, this.cool - dt); this.safe = max(0, this.safe - dt); this.hit = damp(this.hit, 0, 3.4, dt); this.shake = max(0, this.shake - dt * .9); const A = this.act, M = this.say.music();
     // ---- the story ----
     if (A === 'sink') { if (this.at > 1.2 && !this.l1) { this.l1 = 1; this.say.coach('You can still hear the party from down here', 3.6); } if (this.at > 5.4 && this.l1 === 1) { this.l1 = 2; this.say.coach('There they are. Still dancing.', 3); }
-      if (this.at > 9) { this.l1 = 0; this.go('fight'); this.reveal = 1; this.shake = .9; M.muffle(20000, .12); M.setSong('undertow', true); this.say.coach('That’s not dancing. The eels are shocking them.', 5); this.say.buzz([60, 40, 60, 40, 120]); } }
-    else if (A === 'fight') { if (this.at > 5.6 && this.reveal) { this.reveal = 0; this.say.coach('Get close and tap Pulse. On the beat, it hits twice as hard.', 8); } if (this.at > 15 && this.freed === 0 && !this.said2) { this.said2 = 1; this.say.coach('Eels flare before they shock. Back off, then go again.', 6); } M.want = this.freed === 2 ? 3 : 1; }
-    else if (A === 'rise') { M.want = 0; if (this.queen.state === 'gone' && this.at > 2) { this.say.coach('It’s coming from under the floor', 4); const q = this.queen; q.state = 'climb'; q.p.set(0, FLOOR - 40, -40); q.dir.set(0, 1, 0); q.tube.pts.forEach((p, i) => p.set(0, FLOOR - 40 - i * 3.4, -40)); q.tube.mesh.visible = q.head.visible = true; this.shake = 1; M.groan(); } if (this.at > 5.5) { this.go('queen'); this.say.big('The old one'); M.want = 3; } }
+      if (this.at > 9) { this.l1 = 0; this.go('fight'); this.reveal = 1; this.shake = .9; M.muffle(20000, .12); M.setSong('undertow', true); this.say.coach('That’s not dancing. The eels are shocking them.', 3.6); this.say.buzz([60, 40, 60, 40, 120]); } }
+    else if (A === 'fight') { this.teach(); M.want = this.freed === 2 ? 3 : 1; }
+    else if (A === 'rise') { M.want = 0; if (this.queen.state === 'gone' && this.at > 2) { this.say.coach('It’s coming from under the floor', 4); const q = this.queen; q.state = 'climb'; q.p.set(0, FLOOR - 40, -40); q.dir.set(0, 1, 0); q.tube.pts.forEach((p, i) => p.set(0, FLOOR - 40 - i * 3.4, -40)); q.tube.mesh.visible = q.head.visible = true; this.shake = 1; M.groan(); } if (this.at > 5.5) { this.go('queen'); this.say.big('The old one'); this.say.coach('Pulse any part of her you can reach', 6); M.want = 3; } }
     else if (A === 'queen') M.want = 3;
     else if (A === 'hush') { M.want = 1; if (this.at > 1.4 && !this.l2) { this.l2 = 1; this.say.coach('Quiet.', 2.4); } if (this.at > 4.4) this.post.uniforms.dark.value = 1; if (this.at > 5) { this.l2 = 0; this.go('waltz'); Object.assign(this, { x: 4, y: -40, z: 72, h: 0, camYaw: 0, yaw: 0, v: 0, vy: 0, kx: 0, ky: 0, kz: 0 }); this.cp = null; [[-22, -6], [26, -30], [-40, -84]].forEach(([x, z], i) => { const G = this.giants[i]; G.x = x; G.z = z; G.root.position.set(x, 0, z); }); this.say.coach('All they ever wanted was a slow dance', 6); } }
     else if (A === 'waltz' && this.at > 13 && !this.stay) { this.stay = true; this.say.end(); }
     this.calm = damp(this.calm, A === 'waltz' ? 1 : A === 'hush' ? .35 : 0, .55, dt); D.uCalm.value = this.calm; D.uVis.value = lerp(A === 'sink' ? 66 : 92, 185, this.calm); D.uTime.value = this.t; D.uBeat.value = m.beat; D.uPulse.value = m.pulse;
-    if (this.dead) { this.dead -= dt; this.post.uniforms.dark.value = clamp(1.6 - this.dead); if (this.dead <= .1) { this.dead = false; Object.assign(this, { x: 0, y: -30, z: 110, h: 0, yaw: 0, hull: HULL, safe: 3, kx: 0, ky: 0, kz: 0 }); this.cp = null; if (this.queen.state === 'lunge') this.queen.state = 'circle'; this.say.coach('Patched up. The ones you freed are still free.', 4); } } else this.post.uniforms.dark.value = damp(this.post.uniforms.dark.value, 0, 3, dt);
+    if (this.dead) { this.dead -= dt; this.post.uniforms.dark.value = clamp(1.6 - this.dead); if (this.dead <= .1) { this.dead = false; Object.assign(this, { x: 0, y: -30, z: 110, h: 0, yaw: 0, hull: HULL, safe: 3, kx: 0, ky: 0, kz: 0 }); this.cp = null; if (this.queen.state === 'lunge') this.queen.state = 'circle'; this.tip = this.act === 'fight' && this.tip < 3 ? 1 : this.tip; this.say.coach('Patched up. Everything you did still counts.', 4); } } else this.post.uniforms.dark.value = damp(this.post.uniforms.dark.value, 0, 3, dt);
     // ---- the submarine ----
-    const cut = A === 'sink', hold = A === 'rise' || (A === 'waltz' && this.stay !== 1), st = cut || hold || this.dead ? 0 : inp.steer, li = cut || hold || this.dead ? 0 : inp.lift, want = cut ? 6 : hold ? 0 : this.stay && !inp.held ? 2 : inp.held ? 17 : 7; this.v = damp(this.v, want, 1.6, dt); this.yaw = damp(this.yaw, st * 1.15, 3.2, dt); this.h = wrap(this.h + this.yaw * dt); this.vy = damp(this.vy, cut ? -3.6 : li * 13, 2.8, dt); this.pitch = damp(this.pitch, clamp(this.vy / 30, -.42, .42), 4, dt);
+    this.aim(inp); const cut = A === 'sink', hold = A === 'rise' || (A === 'waltz' && this.stay !== 1), st = cut || hold || this.dead ? 0 : inp.held ? inp.steer : this.helpS, li = cut || hold || this.dead ? 0 : inp.held ? inp.lift : this.helpL, want = cut ? 6 : hold ? 0 : this.stay && !inp.held ? 2 : inp.held ? 17 : this.reach ? 1.5 : 7; this.v = damp(this.v, want, 1.6, dt); this.yaw = damp(this.yaw, st * 1.15, 3.2, dt); this.h = wrap(this.h + this.yaw * dt); this.vy = damp(this.vy, cut ? -3.6 : li * 13, 2.8, dt); this.pitch = damp(this.pitch, clamp(this.vy / 30, -.42, .42), 4, dt);
     const f = exp(-dt * 2.4); this.kx = (this.kx || 0) * f; this.ky = (this.ky || 0) * f; this.kz = (this.kz || 0) * f; this.x += (sin(this.h) * this.v + this.kx) * dt; this.z += (-cos(this.h) * this.v + this.kz) * dt; this.y = clamp(this.y + (this.vy + this.ky) * dt, FLOOR + 5, -5);
     const ax = this.x - CENTRE.x, az = this.z - CENTRE.z, ar = hypot(ax, az); if (ar > ARENA) { this.x -= ax / ar * (ar - ARENA) * min(1, dt * 3); this.z -= az / ar * (ar - ARENA) * min(1, dt * 3); const away = Math.atan2(-ax, az); this.h = wrap(this.h + clamp(wrap(away - this.h), -1, 1) * dt * 1.2); }
     if (!this.dead && this.hull < HULL && (this.regen += dt) > 11) { this.regen = 0; this.hull++; }
@@ -229,6 +233,31 @@ export class Deep {
     this.pingT += dt; D.uPing.value.w = this.pingT * 75; D.uPingA.value = max(0, 1 - this.pingT / .62) * (this.pingGood ? 1 : .5); if (random() < dt * this.v * .35) this.specks.burst(V(this.x - sin(this.h) * 5, this.y + .3, this.z + cos(this.h) * 5), 1, '#8fd8a4', 1.4);
     this.camera(dt, me, m); this.specks.step(dt, this.cam.position, this.calm, this.t);
   }
+  // Which eel you are after, whether the pulse would reach anything, and a gentle turn towards it when your thumb is off.
+  aim(inp) {
+    const me = V(this.x, this.y, this.z), q = this.queen, dist = (T, k = 0) => { let d = 1e9; for (let i = k; i < T.n; i += 3) d = min(d, me.distanceTo(T.pts[i])); return d; }; this.reach = false; this.helpS = this.helpL = 0; let best = null, bd = 1e9;
+    if (this.act === 'fight') {
+      let G = null; for (const X of this.giants) if (!X.freed) { const d = hypot(X.x - this.x, X.z - this.z) - (this.focus?.G === X ? 14 : 0); if (d < bd) { bd = d; G = X; } } bd = 1e9; // stay with one giant rather than flicker between two
+      for (const e of this.eels) { e.near = 1e9; if (e.state !== 'latched') continue; e.near = dist(e.tube); if (e.near < RANGE) this.reach = true; const d = e.near - (this.focus === e ? 5 : 0); if (e.G === G && d < bd) { bd = d; best = e; } }
+    } else if (this.act === 'queen' && q.state !== 'gone') this.reach = min(me.distanceTo(q.p), dist(q.tube)) < RANGE;
+    for (const e of this.hunters) if (e.state === 'loose' && me.distanceTo(e.p) < RANGE * .9) this.reach = true;
+    this.focus = best; if (!best || inp.held || best.near > 70) return; const p = best.tube.pts[10], a = wrap(Math.atan2(p.x - this.x, -(p.z - this.z)) - this.h); this.helpS = clamp(a * .9, -.6, .6); this.helpL = clamp((p.y - this.y) / 16, -.6, .6);
+  }
+  tags() { // squares for the HUD to draw
+    const T = [], me = V(this.x, this.y, this.z), q = this.queen;
+    if (this.act === 'fight' && this.focus) for (const e of this.focus.G.eels) if (e.state === 'latched') T.push({ p: e.tube.pts[10], left: Math.ceil(e.hp / 2), full: e.full / 2, reach: e.near < RANGE, hot: e.warm > 0 && e.near < 18, warn: 'Back off' });
+    if (['fight', 'queen'].includes(this.act)) for (const e of this.hunters) if (e.state === 'loose') T.push({ p: e.p, left: Math.ceil(e.hp / 2), full: 2, reach: me.distanceTo(e.p) < RANGE * .9, hot: false });
+    if (this.act === 'queen' && q.state !== 'gone') { let p = q.p, d = me.distanceTo(p); for (let i = 0; i < q.tube.n; i += 6) { const k = me.distanceTo(q.tube.pts[i]); if (k < d - 4) { d = k; p = q.tube.pts[i]; } } T.push({ p, left: 0, full: 0, reach: d < RANGE, hot: q.state === 'aim' || q.state === 'lunge', warn: 'Swing aside' }); }
+    return T;
+  }
+  // One thing at a time, and each line stays until you have done it.
+  teach() {
+    if (this.reveal) { if (this.landed || this.tip > 3) { this.reveal = 0; this.tip = max(this.tip, 3); } else if (this.at > 3.6) { this.reveal = 0; this.landed = false; if (this.reach) { this.tip = 2; this.say.coach('Knock off all three eels to free this giant. Tap Pulse as the squares meet.'); } else { this.tip = 1; this.say.coach('Knock off all three eels to free a giant. Steer to a marked one.'); } } return; }
+    if (this.dead) return; const e = this.focus;
+    if (this.tip === 1 && this.reach) { this.tip = 2; this.landed = false; this.say.coach('Close enough. Tap Pulse as the squares meet.'); }
+    else if (this.tip === 2 && this.landed) { this.tip = 3; this.say.coach('That hurt it. Again, until it lets go.', 6); }
+    if (this.tip > 2 && !this.said2 && e && e.warm > 0 && e.near < 18) { this.said2 = 1; this.say.coach('It’s about to shock. Back off, then go again.', 4); }
+  }
   push(a, b, R) { const ab = V().subVectors(b, a), me = V(this.x, this.y, this.z), k = clamp(V().subVectors(me, a).dot(ab) / ab.lengthSq()), p = a.clone().addScaledVector(ab, k), d = V().subVectors(me, p), L = d.length(); if (L < R && L > .01) { d.multiplyScalar((R - L) / L); this.x += d.x; this.z += d.z; this.y = clamp(this.y + d.y, FLOOR + 5, -5); } }
   face(e, dir, open) { const h = e.head; h.up.set(0, 1, 0); h.lookAt(V().copy(h.position).sub(dir)); h.userData.jaw.rotation.x = -open; const g = h.userData.mat.uniforms.uGlow; g.value = e.flash * .8; e.tube.mesh.material.uniforms.uGlow.value = (e.heat || 0) + e.flash * .8; }
   eel(e, dt, m, me, awake) {
@@ -236,7 +265,7 @@ export class Deep {
     if (e.state === 'latched') {
       const sq = 1 + .10 * m.pulse * awake; T.pts.forEach((p, i) => { const k = i / (T.n - 1), a = e.off + k * TAU * 1.9 + this.t * .25, r = (e.thigh ? 7.0 : 6.0) * sq + k * k * 5 * (.6 + .4 * sin(this.t * 3 + e.off)), y = (e.thigh ? -7 : -21) + k * 15; p.set(cos(a) * r, y, sin(a) * r); bone.localToWorld(p); }); e.head.position.copy(T.pts[0]);
       // every eight beats it gathers itself, then lets go of a shock
-      const c = ((m.beat + e.off * 3 + this.eels.indexOf(e) * 2) % 8 + 8) % 8, warm = awake && c > 5.6 ? (c - 5.6) / 2.4 : 0; e.heat = awake * (.05 + .3 * m.pulse) * .6 + warm * .75; if (awake && e.lastC > 6 && c < 2) { let d = 1e9; for (let i = 0; i < T.n; i += 3) d = min(d, me.distanceTo(T.pts[i])); if (d < 13) { this.ouch(1, T.pts[8]); } this.specks.burst(T.pts[8], 7, '#e8ffd0', 12); } e.lastC = c;
+      const c = ((m.beat + e.off * 3 + this.eels.indexOf(e) * 2) % 8 + 8) % 8, warm = awake && c > 5.6 ? (c - 5.6) / 2.4 : 0; e.warm = warm; e.heat = awake * (.05 + .3 * m.pulse) * .6 + warm * .75; if (awake && e.lastC > 6 && c < 2) { let d = 1e9; for (let i = 0; i < T.n; i += 3) d = min(d, me.distanceTo(T.pts[i])); if (d < 13) { this.ouch(1, T.pts[8]); } this.specks.burst(T.pts[8], 7, '#e8ffd0', 12); } e.lastC = c;
       this.face(e, V().subVectors(T.pts[0], T.pts[1]).normalize(), .2 + .5 * m.pulse * awake);
     } else { e.fade += dt * .7; const U = T.mesh.material.uniforms.uAlpha; U.value = .78 * (1 - e.fade); e.head.userData.mat.uniforms.uAlpha.value = 1 - e.fade * 1.4; T.pts.forEach((p, i) => { p.y -= dt * (3 + i * .35); p.x += sin(this.t * 9 + i) * dt * 5; p.z += cos(this.t * 8 + i) * dt * 5; }); e.head.position.copy(T.pts[0]); if (e.fade >= 1) { e.state = 'gone'; U.value = .78; e.head.userData.mat.uniforms.uAlpha.value = 1; } }
     T.draw();
@@ -266,6 +295,6 @@ export class Deep {
   // Draws any scene through the coarse pixels; the dive uses it to break the bright world up first.
   render(scene = this.scene, cam = this.cam, block = 1, grade = 0) { const r = this.r, U = this.post.uniforms; U.block.value = block; U.grade.value = grade; U.hurt.value = this.on ? this.hit : 0; r.setRenderTarget(this.rt); r.render(scene, cam); r.setRenderTarget(null); r.render(this.qs, this.qc); }
   target() { // where the marker should point
-    if (this.act !== 'fight') return this.act === 'queen' ? this.queen.p : null; let best = null, bd = 1e9; for (const G of this.giants) if (!G.freed) { const d = hypot(G.x - this.x, G.z - this.z); if (d < bd) { bd = d; best = G; } } return best && bd > 36 ? { x: best.x, y: -38, z: best.z } : null;
+    return this.act === 'queen' ? this.queen.p : this.act === 'fight' && this.focus ? this.focus.tube.pts[10] : null;
   }
 }

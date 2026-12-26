@@ -121,7 +121,7 @@ export class World {
     const { boat, wind, m } = g, bx = boat.x, bz = boat.z, foam = U.c_foam.value, o = this.o; let hit = null, gi = 0;
     const GP = this.glow.geometry.attributes.position, GC = this.glow.geometry.attributes.aC, halo = (x, y, z, c, s, k = 1) => { if (gi < this.GN) { GP.setXYZ(gi, x, y, z); GC.setXYZW(gi, c.r * k, c.g * k, c.b * k, s); gi++; } };
     const fly = boat.plane, dance = 1 + .03 * m.pulse * m.groove; if (fly) boat.over = 0;
-    const shove = (px, pz, pd, k) => { hit = { x: -px / (pd || 1), z: -pz / (pd || 1), k }; };
+    const shove = (px, pz, pd, k) => { if (k > 0 && !(hit && hit.k > k)) hit = { x: -px / (pd || 1), z: -pz / (pd || 1), k }; }; // the deepest overlap wins, and nothing ever pulls you in
     for (const s of this.islands) { const x = loopDelta(s.x - bx), z = loopDelta(s.z - bz), d = hypot(x, z), u = s.g.userData, k = s.scale; s.d = d; s.g.visible = !s.off && d < 1350; if (!s.g.visible) continue; s.g.position.set(x, u.bob ? u.bob(m) : 0, z); s.g.scale.set(k, k * dance, k); u.tick?.(m, g.time); if (u.foam) { u.foam.scale.setScalar(1 + .035 * m.pulse); u.foam.material.color.copy(foam); }
       if (d > 260) continue; const c = cos(s.g.rotation.y), sn = sin(s.g.rotation.y);
       if (u.pillars) for (const [ax, az, ar] of u.pillars) { const px = x + (c * ax + sn * az) * k, pz = z + (-sn * ax + c * az) * k, pd = hypot(px, pz), rr = ar * k; if (pd < rr && !(fly && boat.y > 46 * k)) shove(px, pz, pd, rr - pd); }
